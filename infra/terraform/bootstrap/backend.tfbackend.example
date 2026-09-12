@@ -1,0 +1,7 @@
+# Use only after vora-terraform-state-543828674554 exists.
+bucket       = "vora-terraform-state-543828674554"
+key          = "vora-platform/bootstrap/terraform.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true
+
