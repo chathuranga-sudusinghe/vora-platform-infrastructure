@@ -58,7 +58,16 @@ Operational instructions and AI-use declaration for VORA Platform Infrastructure
 
 Protected paths: `.git/`, `.claude/`, `.codex/`, `.agents/`, `.aws/`, hooks, credentials, state and plans. Use only purpose-built synthetic fixtures. Do not keep backup copies.
 
-**Offline checks**
+### Temporary files
+
+- Use only the repository-root `tmp/`, and only when an approved task needs it. Never use system `/tmp/`, tool-provided scratch directories, home directories or sibling repositories. A tool default does not override this rule.
+- Before first use, confirm that `git check-ignore -v tmp/probe` reports the root `/tmp/` rule and that `tmp/` is not a symbolic link leading outside the root. If the rule is missing, stop and get approval to add it.
+- Any write outside the root needs Owner approval naming the exact destination.
+- Create only what the task needs. Keep credentials, state, plans, private data and backup copies out of `tmp/`.
+- Using `tmp/` grants no extra write or execution permission. Report leftover files at handoff. Deleting files needs approval.
+- Provide commit messages, pull request text and review prompts in chat, not in files.
+
+### Offline checks
 
 ```bash
 terraform fmt -check -recursive infra/terraform

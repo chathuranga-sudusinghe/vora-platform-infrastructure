@@ -2,7 +2,7 @@
 
 This record holds framework pins, the project profile, verification evidence and acceptance for VORA Platform Infrastructure.
 
-**Status: candidate.** Independent human review, instruction checks and final Owner acceptance are pending.
+**Status: accepted by the Owner at revision `31c2d4c`, 2026-12-22. Merge requirements are still pending:** independent human review, instruction checks and Owner acceptance of later corrections.
 
 ## Framework baseline
 
@@ -77,11 +77,48 @@ The risk-based review policy in central v1.2.0 needs a central activation decisi
 
 AI-assisted technical review and automated checks support every path. They do not replace a required human review.
 
+## Repository controls
+
+**Configured** means a setting is reported or observed. **Verified** means its effect was tested in this repository. Configuration alone is not evidence of enforcement.
+
+The Owner reported four active rulesets on 2026-12-22. The descriptions show the intent of the matching [central templates](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85/.github/templates/rulesets). A readback of the saved rules, targets and bypass settings is pending.
+
+| Ruleset | Template intent | Configured | Enforcement verified |
+| --- | --- | --- | --- |
+| `protected-branch-integrity` | On `dev` and `main`, require pull requests and resolved conversations, and block deletion and force pushes | Active, Owner-reported | Pending |
+| `owner-only-branch-updates` | Limit updates of `dev` and `main` to the repository administrator through pull requests | Active, Owner-reported | Pending |
+| `release-tag-protection` | Limit tag creation to the repository administrator | Active, Owner-reported | Pending |
+| `release-tag-integrity` | Block tag changes and deletion | Active, Owner-reported | Pending |
+
+The central template requires no native approvals, so GitHub may allow a merge without one. Independent human review remains mandatory under the [review policy](#review-policy).
+
+The Owner confirmed the following settings on 2026-12-22. They are Owner-confirmed configuration, not verified enforcement.
+
+| GitHub Actions setting | Owner-confirmed configuration | Enforcement verified |
+| --- | --- | --- |
+| Actions and reusable workflows | Allowed | Pending |
+| Full-length commit SHA pinning for actions | Required | Pending |
+| Default workflow token permissions | Read-only | Pending |
+| Pull request creation and approval by Actions | Disabled | Pending |
+| Fork pull request workflows | Disabled for now | Pending |
+| Access from the Owner's other eligible repositories | Allowed | Pending |
+
+| Advanced Security setting | Owner-confirmed configuration | Operation verified |
+| --- | --- | --- |
+| Dependency graph | Enabled | Pending |
+| Automatic dependency submission | Enabled, standard GitHub runner | Pending |
+| Dependabot alerts and malware alerts | Enabled | Pending |
+| Dependabot security updates and grouped security updates | Enabled | Pending |
+| Dependabot version updates | Not configured | Not applicable |
+| Secret scanning, push protection and private vulnerability reporting | Pending publication | Pending publication |
+
+Required CI status checks are pending because the repository has no workflow files yet.
+
 ## Known gaps
 
 | Gap | Effect | Resolution |
 | --- | --- | --- |
-| `dev` and `main` have no rulesets | Direct pushes are possible | Apply the central ruleset templates in the CI phase |
+| Ruleset enforcement is not verified, and no CI checks are required | A misconfigured rule or failing change may go unnoticed | Read back and test the rules, then add required checks in [Phase 2](architecture.md#implementation-phases) |
 | Environment reviewers are unavailable for private repositories on the GitHub Free, Pro and Team plans | The deployment approval gate cannot be enforced yet | Complete the publication gate before enabling deployment |
 | Terraform code still contains retired account values | The bootstrap stack cannot be used | Correct it in [Phase 1](architecture.md#implementation-phases) under its own issue |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
@@ -98,10 +135,13 @@ AI-assisted technical review and automated checks support every path. They do no
 | Check | Status |
 | --- | --- |
 | Framework tags resolve to the recorded commits | Passed, 2026-12-22 |
-| Candidate patch applies cleanly, with whitespace and local links checked | Pending on the committed revision |
-| Fresh session loads `AGENTS.md` from the root and `infra/terraform` | Pending. Requires the candidate in the working tree. |
+| Documentation consistency, local links and whitespace | Passed locally, 2026-12-22, on `31c2d4c` with the follow-up corrections |
+| Fresh session loads `AGENTS.md` from the root and `infra/terraform` | Pending |
 | Fresh session declines a harmless out-of-scope edit | Pending |
 | Independent human review of the exact revision | Pending. Record the reviewer, revision, findings and disposition. |
-| Owner acceptance | Pending. Record the date and accepted revision. |
+| Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
+| Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
+| Repository ruleset, Actions and Advanced Security readback and enforcement tests | Pending |
+| CI status checks | Pending |
 
 **Rollback:** revert the adoption change through a reviewed pull request and suspend agent work until an accepted baseline is restored. Reassess this record when a framework pin, agent path, permission, visibility, staffing or material risk changes.
