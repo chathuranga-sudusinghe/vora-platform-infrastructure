@@ -1,7 +1,15 @@
-# Copy this file to backend.tf only after the shared state bucket exists and a
-# deliberate migration is approved. Do not commit a populated backend.tf if it
-# contains environment-specific settings.
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
+
+# Partial S3 backend configuration. Copy it over backend.tf only in an isolated
+# checkout operated by the Owner, in one of two cases:
+#   - Initial migration to the approved, verified bucket, after authorization.
+#     Run init with -migrate-state once.
+#   - Reconnecting a fresh checkout to state that is already in the bucket.
+#     Run init without -migrate-state.
+#
+# Never commit the switched backend.tf. Account values belong in the ignored
+# backend.tfbackend file. See README.md for both procedures.
 terraform {
   backend "s3" {}
 }
-

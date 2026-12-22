@@ -1,9 +1,24 @@
-locals {
-  aws_account_id = "543828674554"
-  aws_region     = "ap-south-1"
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
 
-  terraform_state_bucket = "vora-terraform-state-543828674554"
-  bootstrap_state_key    = "vora-platform/bootstrap/terraform.tfstate"
+locals {
+  stack = "bootstrap"
+
+  # Amazon S3 requires this format for the account regional namespace.
+  terraform_state_bucket = "${var.state_bucket_prefix}-${var.aws_account_id}-${var.aws_region}-an"
+
+  # Every stack uses <project>/<environment>/<stack>/terraform.tfstate.
+  bootstrap_state_key = "${var.project}/${var.environment}/${local.stack}/terraform.tfstate"
+
+  # Settings for backend.tfbackend. They contain no credentials.
+  bootstrap_backend_config = <<-EOT
+    bucket              = "${local.terraform_state_bucket}"
+    key                 = "${local.bootstrap_state_key}"
+    region              = "${var.aws_region}"
+    encrypt             = true
+    use_lockfile        = true
+    allowed_account_ids = ["${var.aws_account_id}"]
+  EOT
 
   insecure_transport_policy = {
     Version = "2012-10-17"
@@ -27,10 +42,9 @@ locals {
   }
 
   common_tags = {
-    project     = "vora-platform"
-    environment = "shared"
+    project     = "vora-${var.project}"
+    environment = var.environment
     managed_by  = "terraform"
     scope       = "terraform-state"
   }
 }
-

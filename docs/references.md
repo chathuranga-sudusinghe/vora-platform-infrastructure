@@ -52,6 +52,41 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | [Sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) | Ephemeral values, write-only arguments | Keeping secrets out of state. The [secret version resource](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/secretsmanager_secret_version.html.markdown) documents write-only values for Terraform 1.11 and later. |
 | [Providers within modules](https://developer.hashicorp.com/terraform/language/modules/develop/providers) | Provider configuration passed by the caller | Reuse across accounts and regions |
 
+### Bootstrap implementation (Issue #4)
+
+Checked on 2026-12-22 for the [bootstrap stack](../infra/terraform/bootstrap/README.md).
+
+| Source | Section | Use |
+| --- | --- | --- |
+| [S3 bucket namespaces](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html) and [naming rules](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html), AWS | Account regional naming convention, unsupported Regions, length and reserved prefixes | Bucket name and input validation |
+| [S3 security best practices](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html), AWS | Encryption in transit, versioning | TLS-only policy and state recovery |
+| [AWS provider changelog](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/CHANGELOG.md), HashiCorp | 6.37.0, and breaking changes from 6.65.0 to 6.75.0 | `bucket_namespace` requires 6.37.0 or later. Dependency review. |
+| [AWS provider configuration](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/index.html.markdown), HashiCorp | `allowed_account_ids`, `skip_region_validation` | Account safeguard and Region checks |
+| [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3), HashiCorp | `use_lockfile`, `allowed_account_ids`, workspaces | Remote state settings |
+| [Backend configuration](https://developer.hashicorp.com/terraform/language/backend), HashiCorp | Partial configuration, changing backends | Separate settings file and state migration |
+| [Terraform 1.11 changelog](https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md), HashiCorp | S3 native state locking | Locking became generally available in 1.11 |
+| [Test mocks](https://developer.hashicorp.com/terraform/language/tests/mocking) and [expected failures](https://developer.hashicorp.com/terraform/language/tests#expecting-failures), HashiCorp | Mock providers, `expect_failures` | Credential-free and invalid-input tests |
+| [PutBucketVersioning](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketVersioning.html), AWS | Wait after first enabling versioning | 15-minute wait before migration |
+| [Restoring previous versions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html) and [bucket owner condition](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-owner-condition.html), AWS | Copying an earlier version, expected owner | Restore drill and bucket checks |
+| [AWS CLI pagination](https://docs.aws.amazon.com/cli/latest/userguide/cli-usage-pagination.html), AWS | Automatic pagination, `NextToken` | Complete version listings in the bootstrap runbook |
+| [Delete markers](https://docs.aws.amazon.com/AmazonS3/latest/userguide/DeleteMarker.html), AWS | Delete markers in versioned buckets | State key and lock key checks in the bootstrap runbook |
+| [Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html), AWS | Default and opt-in Regions | Limits of Region validation |
+| [Init](https://developer.hashicorp.com/terraform/cli/commands/init), [state pull](https://developer.hashicorp.com/terraform/cli/commands/state/pull) and [state push](https://developer.hashicorp.com/terraform/cli/commands/state/push) commands, HashiCorp | `-migrate-state`, `-reconfigure`, lineage and serial checks | State migration and reconciliation |
+| [Terraform 1.17.3 backend metadata source](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/workdir/backend_state.go), HashiCorp | `BackendStateFile`, format version 3 | Backend metadata check in the bootstrap runbook. Internal format, so recheck it for each new Terraform release. |
+| [Console command](https://developer.hashicorp.com/terraform/cli/commands/console), HashiCorp | State lock | Lock contention check |
+| [Lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle), HashiCorp | `prevent_destroy` | Limits of deletion protection |
+| [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock), HashiCorp | Version selection and checksums | Provider upgrade |
+| Terraform releases [1.11.0](https://github.com/hashicorp/terraform/releases/tag/v1.11.0) and [1.17.3](https://github.com/hashicorp/terraform/releases/tag/v1.17.3), HashiCorp | S3 native locking, current stable release | Minimum and validated CLI versions |
+| AWS provider releases [6.37.0](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.37.0) and [6.75.0](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0), HashiCorp | `bucket_namespace`, current stable release | Minimum and locked provider versions |
+
+## Licensing
+
+| Source | Edition or section | Use |
+| --- | --- | --- |
+| [Apache License](https://www.apache.org/licenses/LICENSE-2.0.txt), Apache Software Foundation | 2.0, January 2004 | Project [license](../LICENSE), copied without changes |
+| [Applying the license](https://www.apache.org/legal/apply-license.html), Apache Software Foundation | `NOTICE` and source headers | [NOTICE](../NOTICE) and file headers. The short SPDX form is used in place of the full header. |
+| [Terraform license](https://github.com/hashicorp/terraform/blob/v1.17.3/LICENSE) and [AWS provider license](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/LICENSE) | Business Source License 1.1 and Mozilla Public License 2.0 | Tools used by the project. This repository does not distribute them. |
+
 ## GitHub
 
 | Source | Section | Use |
@@ -69,12 +104,12 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 
 ## Tool versions
 
-Observed as the latest stable releases on 2026-12-22. They are candidates for the CI phase, not adopted versions.
+Observed as the latest stable releases on 2026-12-22. Terraform 1.17.3 and AWS provider 6.75.0 were used to validate Issue #4. The CI phase will set the versions it runs.
 
 | Tool | Latest release | In the repository now |
 | --- | --- | --- |
-| [Terraform](https://github.com/hashicorp/terraform/releases/tag/v1.17.3) | 1.17.3 | `>= 1.10, < 2.0` |
-| [AWS provider](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0) | 6.75.0 | `~> 6.0`, locked at 6.64.0 |
+| [Terraform](https://github.com/hashicorp/terraform/releases/tag/v1.17.3) | 1.17.3 | `>= 1.11, < 2.0` |
+| [AWS provider](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0) | 6.75.0 | `~> 6.37`, locked at 6.75.0 |
 | [configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3) | 6.3.3 | Not used |
 
 ## Roadmap sources
