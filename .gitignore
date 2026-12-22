@@ -15,7 +15,20 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
+# Local backend settings
+*.tfbackend
+
 # Local CLI configuration
 .terraformrc
 terraform.rc
 
+# Credentials and local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Temporary and local agent files
+/tmp/
+.claude/settings.local.json
