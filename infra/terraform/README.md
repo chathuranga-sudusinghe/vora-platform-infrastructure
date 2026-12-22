@@ -1,25 +1,25 @@
-# Shared Terraform Infrastructure
+# Terraform
 
-This directory contains Terraform configuration for company-level Vora platform
-infrastructure in AWS account `543828674554`, primarily in `ap-south-1`.
+Terraform code for shared platform infrastructure. The [architecture](../../docs/architecture.md) defines boundaries, state layout and delivery.
 
-## Boundaries
+| Path | Purpose | Status |
+| --- | --- | --- |
+| [`bootstrap/`](bootstrap/README.md) | State storage, then OIDC and pipeline roles | Existing code uses retired values. **Do not initialize, plan or apply it.** |
+| `platform/` | Audit, alerts and budgets | Planned |
 
-Shared platform infrastructure includes the Terraform state bucket,
-platform/bootstrap state, and future shared account-level capabilities.
-Application repositories such as OIAP and EDIP remain responsible for their own
-roles, workloads, runtime infrastructure, state prefixes, and prefix-scoped
-permissions.
+## Rules
 
-The account-level GitHub OpenID Connect (OIDC) provider for
-`token.actions.githubusercontent.com` already exists as shared infrastructure.
-This bootstrap neither creates nor imports it. Future configurations may
-reference its existing ARN:
+- Pass account, region and environment as inputs. Do not add fixed account values.
+- Never commit state, plans, `*.tfvars` or `*.tfbackend` files.
+- Only the repository owner runs `bootstrap`. Other stacks deploy through the approved pipeline.
+- Projects keep their workloads and roles in their own repositories.
 
-```text
-arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com
+## Checks
+
+From the repository root:
+
+```bash
+terraform fmt -check -recursive infra/terraform
 ```
 
-See [`bootstrap/README.md`](bootstrap/README.md) for bootstrap and migration
-instructions.
-
+Validation and mock tests will run in CI from a clean directory without AWS credentials.

@@ -1,84 +1,28 @@
-# Terraform State Bootstrap
+# Bootstrap
 
-This configuration creates only the shared S3 storage foundation for Vora
-Terraform state in AWS account `543828674554` and region `ap-south-1`.
+Creates the storage that Terraform needs before other stacks can run. OIDC and pipeline roles will be added under [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
 
-## Initial bootstrap behavior
+> **Do not initialize, plan or apply this code.** It still contains values from the retired AWS account, and its active S3 backend prevents a fresh bootstrap. Phase 1 of the [implementation plan](../../../docs/architecture.md#implementation-phases) corrects both.
 
-The bootstrap intentionally has no active remote backend configuration because
-the backend bucket does not exist before the first apply. Initial bootstrap state
-may be local only temporarily. Do not run `terraform apply` without the required
-company review and approval.
+## Existing controls
 
-After the bucket has been created, a separate, deliberate migration can use:
+The current code defines one S3 bucket with:
 
-- bucket: `vora-terraform-state-543828674554`
-- key: `vora-platform/bootstrap/terraform.tfstate`
-- region: `ap-south-1`
+- versioning and S3-managed encryption
+- all public access blocks and bucket-owner enforcement
+- a policy that denies requests without TLS
+- `force_destroy = false` and `prevent_destroy`
 
-At migration time, copy `backend.tf.example` to `backend.tf`, then initialize with
-the reviewed backend settings in `backend.tfbackend.example`. State migration is
-outside this bootstrap task.
+Mock tests check these settings. They do not prove that any resource exists.
 
-## Shared-state model
+## Planned bootstrap procedure
 
-```text
-vora-terraform-state-543828674554
-├── vora-platform/bootstrap/terraform.tfstate
-├── vora-oiap/production/terraform.tfstate
-├── vora-edip/production/terraform.tfstate
-└── future-project/...
-```
+The repository owner performs these steps in the AWS bootstrap phase, after the code is corrected and reviewed:
 
-Shared storage does not mean shared authorization. Each project repository will
-later receive an isolated IAM role with permissions limited to its own state
-prefix. This bootstrap does not create OIAP or EDIP roles, application deployment
-roles, application runtime resources, or project-specific prefix permissions.
+1. Confirm the new account, region, budget alert and temporary administrator access.
+2. Create and review a plan using fresh local state. Use no file from the retired account.
+3. Apply the reviewed plan and verify each control.
+4. Move the new local state to the new bucket under `platform/shared/bootstrap/terraform.tfstate`.
+5. Confirm a follow-up plan shows no changes, test a state restore, then delete the local copies.
 
-The existing account-level GitHub OIDC provider is shared infrastructure, but it
-is only documented here. It is not created, imported, or managed by this
-bootstrap.
-
-## Resources and controls
-
-The configuration manages one S3 bucket and its supporting S3 controls:
-
-- versioning enabled;
-- default server-side encryption with Amazon S3-managed keys (SSE-S3/AES256);
-- all four S3 public-access protections enabled;
-- `BucketOwnerEnforced` object ownership;
-- a bucket policy denying non-TLS requests;
-- `force_destroy = false`; and
-- Terraform `prevent_destroy` protection on the bucket.
-
-Provider-level default tags apply this ownership metadata to taggable resources:
-
-```hcl
-project     = "vora-platform"
-environment = "shared"
-managed_by  = "terraform"
-scope       = "terraform-state"
-```
-
-## Validation
-
-From the repository root:
-
-```bash
-terraform fmt -recursive infra/terraform
-terraform fmt -check -recursive infra/terraform
-cd infra/terraform/bootstrap
-terraform init
-terraform validate
-terraform test
-```
-
-With valid AWS credentials, review a saved plan without applying it:
-
-```bash
-terraform plan -out=bootstrap.tfplan
-terraform show bootstrap.tfplan
-```
-
-Saved plan files and Terraform state are ignored by Git and must not be committed.
-
+Exact commands will be added and tested in that phase.
