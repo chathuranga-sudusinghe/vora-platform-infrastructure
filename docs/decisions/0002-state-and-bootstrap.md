@@ -1,6 +1,6 @@
 # 0002: State storage and bootstrap
 
-**Status:** Proposed
+**Status:** Accepted, 2026-12-22
 
 ## Context
 
@@ -15,6 +15,19 @@ State can contain sensitive data and controls real infrastructure. The storage a
 - Start with S3-managed encryption keys. Add customer-managed keys when separate key control is justified.
 - Store saved plans in a separate private bucket with short retention.
 - The repository owner applies `bootstrap` with temporary credentials. Its new local state moves to the new bucket and the local copy is deleted after verification.
+
+## Implementation status
+
+Acceptance covers the design. It is not evidence that a control works in AWS.
+
+| Part | Status on 2026-12-22 |
+| --- | --- |
+| State bucket, its protections, account checks, S3 locking settings and state key layout | Implemented as code and tested offline with a mock provider under [Issue #4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/4) |
+| Bucket creation and control checks in AWS | Pending. Nothing is deployed. |
+| Move of the new local state to S3 | Pending. Procedure [documented](../../infra/terraform/bootstrap/README.md#bootstrap-procedure), not tested. |
+| IAM roles restricted to their state prefix | Pending. Not implemented. Separate keys alone do not restrict access. |
+| Private bucket for saved plans | Pending. Not implemented. |
+| State restore test | Pending |
 
 ## Consequences
 

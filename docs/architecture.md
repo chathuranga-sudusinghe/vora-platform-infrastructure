@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: target design.** Nothing described here is deployed. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
+**Status: target design.** The state storage in the `bootstrap` stack is implemented as code and tested offline. Nothing described here is deployed. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
 
 ## Scope and ownership
 
@@ -15,6 +15,14 @@ v1.0.0 provides the shared foundation that a VORA project needs before it can de
 Shared storage does not mean shared access. A project role can reach only its own state prefix, secrets and resources.
 
 v1.0.0 excludes VPCs, container platforms, Kubernetes, AI/ML infrastructure, AWS Organizations and multi-region resources. The [roadmap](roadmap.md) covers them.
+
+### Reuse and project differences
+
+VORA Platform Infrastructure must provide a reusable, configurable and extensible foundation, rather than impose identical infrastructure on every project.
+
+Projects may adapt infrastructure components, supported dependency versions, resource configurations and deployment patterns according to their specific technical requirements.
+
+Project-specific exceptions must be justified, reviewed and approved without silently weakening mandatory security and governance controls.
 
 ## Account and region
 
@@ -31,13 +39,15 @@ The Free Plan is for exploration only. Free Plan accounts [close when the plan e
 
 Keeping identity in `bootstrap` prevents the pipeline from increasing its own permissions. A module is added when a second stack or project needs the same capability.
 
-State keys follow one pattern:
+The state bucket is named `<prefix>-<account-id>-<region>-an` in the account regional namespace. State keys follow one pattern:
 
 ```text
 <project>/<environment>/<stack>/terraform.tfstate
 ```
 
 For example, `platform/shared/bootstrap/terraform.tfstate`. See [ADR 0002](decisions/0002-state-and-bootstrap.md).
+
+The `bootstrap` stack checks in three places that the credentials belong to the approved account: the provider's allowed accounts, a precondition on the bucket and the backend's allowed accounts. The repository keeps this stack local-first because its bucket does not exist in a new account. The Owner enables the S3 backend only in an isolated checkout. The [bootstrap guide](../infra/terraform/bootstrap/README.md#backend-lifecycle) covers creation, the separately authorized move to S3, recovery and reconnecting.
 
 ## Delivery
 
@@ -84,12 +94,12 @@ Alert contacts, budget values and recovery targets are set before AWS bootstrap.
 
 The previous AWS account is inactive. Its state and resources are not migrated or reused. Git history is preserved, subject to the [publication gate](security.md#publication-gate).
 
-| Item | Removal plan |
+| Item | Status |
 | --- | --- |
 | Terraform documentation | Account-specific values removed as part of Issue #2 |
-| `locals.tf`, `bootstrap.tftest.hcl` and `backend.tfbackend.example` in `infra/terraform/bootstrap` | Phase 1. Replace fixed account and bucket values with validated inputs and synthetic test values. |
-| `backend.tf` and `backend.tf.example` | Phase 1. Remove the duplicate and support a fresh bootstrap. |
-| Ignored local state, plans and provider cache | Phase 1. The repository owner archives or deletes them. They are never used with the new account. |
+| `locals.tf`, `bootstrap.tftest.hcl` and `backend.tfbackend.example` in `infra/terraform/bootstrap` | Issue #4. Fixed account and bucket values replaced with validated inputs, placeholders and synthetic test values. |
+| `backend.tf` | Issue #4. The active S3 backend was removed to support a fresh bootstrap. `backend.tf.example` holds the block for the Owner's isolated checkout. |
+| Ignored local state, plans and provider cache | Pending. The repository owner archives or deletes them. They are never used with the new account. |
 
 Phase 1 is complete when a search for the retired account ID finds nothing in the working tree, and formatting, validation and mock tests pass.
 
