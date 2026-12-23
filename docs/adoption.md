@@ -53,7 +53,7 @@ Policy, configured controls and observed enforcement are recorded separately. Se
 | Claude Code in Claude Desktop, WSL2 (runtime 2.1.354) | Direct local implementation within approved scope, once verified | None specific to this project | Credential isolation not verified. Instruction loading not yet tested. | **Not yet verified.** Patch fallback, or edits the Owner explicitly directs to named files |
 | Subagents, browser, desktop control, connectors, hosted sessions | Not used | None verified | Not tested | **Restricted** |
 | Agent issue writes, Git writes, AWS access | Prohibited | None verified | Not tested | **Owner only** |
-| GitHub Actions | None configured | No workflows | Not applicable | **Pending later phase** |
+| GitHub Actions | Offline CI only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | No run yet | **Implemented, not yet verified** |
 
 A path becomes verified when this record holds dated evidence, accepted by the Owner, that:
 
@@ -64,6 +64,24 @@ A path becomes verified when this record holds dated evidence, accepted by the O
 On 2026-12-22 the Owner explicitly directed documentation edits to named files on the Claude Code path before this evidence existed. Those instructions covered only the named edits and are not evidence of verification.
 
 On the same date the Owner explicitly authorized direct edits to named files for [Issue #4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/4). They cover the root README, `LICENSE`, `NOTICE`, the Terraform guides, the bootstrap configuration, examples and tests, and the related architecture, reference, adoption and decision records. The Owner separately approved the provider downloads, the version constraint change and the upgrade to Terraform 1.17.3 and AWS provider 6.75.0. This authorization applies to Issue #4 only. The Claude Code path remains **not yet verified**.
+
+On 2026-12-22 the Owner authorized direct edits to seven named files for [Issue #6](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/6): the CI workflow, the root README, the architecture, adoption and reference records, and both Terraform guides. During the work the Owner separately approved:
+
+- downloading Terraform 1.11.0, actionlint, ShellCheck, Gitleaks, Trivy and jq into the ignored `tmp/`, with one retry for two interrupted files;
+- the two runbook test files; and
+- `.trivyignore.yaml` with the [accepted scan findings](#accepted-scan-findings).
+
+This authorization applies to Issue #6 only and does not verify the path.
+
+On 2026-12-23 the Owner authorized direct edits to four named files for [Issue #7](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/7), the first sub-issue of Issue #6: the CI workflow, the Terraform guide, and the adoption and reference records. The task also named `terraform init` with both versions, which downloads the locked AWS provider. This authorization applies to Issue #7 only and does not verify the path.
+
+Later on the same date the Owner extended the Issue #7 scope to `AGENTS.md`, the architecture record and permanent CI tests in the new `tests/ci/` folder. The Owner also set up the shared Terraform provider cache in the home directory and authorized filling it with the locked AWS provider 6.75.0. The new `AGENTS.md` rules on permanent files, shared caches, temporary files and instruction loading follow that instruction. They do not relax an existing safeguard, except that a script may now remove the temporary files it created in the same run.
+
+After an independent Codex review on the same date, the Owner authorized corrections to the CI workflow, both files in `tests/ci/`, the Terraform guide, and the adoption and reference records. The Owner then approved a correction to `AGENTS.md`, so that new Terraform files are validated without staging, and decided that each child issue of Issue #6 is delivered separately, with its own branch, review, commit and pull request.
+
+After a second Codex review, the Owner authorized corrections to both files in `tests/ci/`, the root README, the Terraform guide, and the architecture, adoption and reference records. The Owner also approved the [versions and releases](architecture.md#versions-and-releases) decisions.
+
+On the same date the Owner accepted [ADR 0005](decisions/0005-reuse-and-versioning.md) and authorized updates to it, the decision index and this record. The Owner also decided to keep the adopted central governance and its [review requirements](#review-policy), without a separate policy for this project.
 
 On every path, the Owner retains control of commits, pushes, pull requests, merges, release authorization, AWS deployment authorization and final acceptance. Written rules guide the agent and do not provide technical isolation.
 
@@ -78,6 +96,10 @@ The risk-based review policy in central v1.2.0 needs a central activation decisi
 | Stable release or publication | Independent human review | Independent human review |
 
 AI-assisted technical review and automated checks support every path. They do not replace a required human review.
+
+On 2026-12-23 the Owner confirmed that the central policy at the pinned version stays in force without changes. An earlier proposal to amend it was withdrawn. The risk-based review policy remains inactive here.
+
+**Issue #7** changes agent instructions, CI validation and adoption decisions, so it needs independent human review before merge under either rule. The reviewer must be competent, have no part in the implementation, and be designated by the Owner. Record the reviewer, the exact revision and target, the outcome and how findings were resolved. Repeat the review after a material change. If no reviewer is available, the merge stays pending. The Codex review and the Owner's own acceptance do not meet this requirement.
 
 ## Repository controls
 
@@ -114,16 +136,49 @@ The Owner confirmed the following settings on 2026-12-22. They are Owner-confirm
 | Dependabot version updates | Not configured | Not applicable |
 | Secret scanning, push protection and private vulnerability reporting | Pending publication | Pending publication |
 
-Required CI status checks are pending because the repository has no workflow files yet.
+### Required status checks
+
+**Status: not configured.** The workflow exists, but GitHub offers a check for selection only after it has run in the repository during the past seven days.
+
+The Owner adds two rulesets, separate from the four above so that no bypass can waive the checks:
+
+| Setting | Ruleset for `main` | Ruleset for `dev` |
+| --- | --- | --- |
+| Name | `required-checks-main` | `required-checks-dev` |
+| Enforcement and bypass list | Active, no bypass | Active, no bypass |
+| Required check | `Quality gate`, source GitHub Actions | `Quality gate`, source GitHub Actions |
+| Branch must be up to date before merging | Yes | No |
+
+The `dev` ruleset does not require an up-to-date branch because that would block a sync pull request from `main` after a hotfix. If `dev` moves after the last run, the Owner starts a new run before merging: update an issue branch from `dev`, or close and reopen a sync pull request. Re-running the old run is not enough, because GitHub reuses its original commit. Do the same after changing the base branch of a pull request.
+
+GitHub enforces rulesets in a private personal repository only on a paid plan such as Pro. Confirm the plan during the readback, and check enforcement again after publication.
+
+### Enforcement tests
+
+The Owner runs these after the workflow has run and the rulesets are active. Record the date, link and result of each one. Until then, enforcement is **pending**.
+
+| Test | Steps | Expected result |
+| --- | --- | --- |
+| Readback | Open every active ruleset and compare its targets, rules and bypass list with this record and the central templates | They match |
+| Failing check blocks a merge | From a test branch, open a draft pull request to `dev` that only breaks the formatting of one `.tf` file. Mark it ready, wait for CI, then close it without merging and delete the branch. | `Terraform format` and `Quality gate` fail, and GitHub does not allow the merge, including for the Owner |
+| Skipped check blocks a merge | In another test pull request, add `if: false` to one job, then close it without merging | `Quality gate` fails |
+| Direct update of `dev` is blocked | On a test branch created from `origin/dev`, make an empty commit and run `git push origin HEAD:dev` | GitHub rejects the push |
+| Direct update of `main` is blocked | Repeat from `origin/main` with `git push origin HEAD:main` | GitHub rejects the push |
+| Release tags are protected | Apply the same tag rulesets in an isolated test repository. Create a tag, then try to move and delete it. | Creation works for the Owner only. Moving and deleting are rejected. |
+
+If a direct push is accepted, stop, record it and correct the ruleset. The tag test needs an isolated repository because the rules would keep a test tag here permanently. Blocking of other people can be tested only with a second account. Until then it rests on the readback, and the Owner being the only person with write access.
 
 ## Known gaps
 
 | Gap | Effect | Resolution |
 | --- | --- | --- |
-| Ruleset enforcement is not verified, and no CI checks are required | A misconfigured rule or failing change may go unnoticed | Read back and test the rules, then add required checks in [Phase 2](architecture.md#implementation-phases) |
+| Ruleset enforcement is not verified, and no CI check is required yet | A misconfigured rule or failing change may go unnoticed | Merge the workflow, then complete the [required checks](#required-status-checks) and [enforcement tests](#enforcement-tests) |
 | Environment reviewers are unavailable for private repositories on the GitHub Free, Pro and Team plans | The deployment approval gate cannot be enforced yet | Complete the publication gate before enabling deployment |
 | The bootstrap stack has not been run in AWS. Issue #4 removed the retired account values from active Terraform files, and [offline checks](#issue-4-validation-evidence) passed locally on 2026-12-22. | Control behavior, account rejection, locking, state migration and recovery are unverified | Complete the owner cleanup of ignored local files, then verify in the [AWS bootstrap phase](architecture.md#implementation-phases) |
-| The minimum supported Terraform version, 1.11, has not been tested | A feature missing from 1.11 may go unnoticed | Test it in the CI phase ([Phase 2](architecture.md#implementation-phases)) |
+| CI has not run on GitHub | Runner behavior, downloads and check names are unconfirmed | Review the first run and record it under [Issue #7](#issue-7-delivery-scope) |
+| A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
+| Copies of the AWS provider from earlier validation remain in the ignored `tmp/` | About 1.6 GB in `tmp/issue-7/`, and more in `tmp/validation/` | The Owner decides on removal during the deferred storage audit |
+| The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | Reassess the [accepted findings](#accepted-scan-findings) before live AWS deployment, and by 2027-06-30 at the latest |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
 | The publication rights review is pending. Issue #4 added the Apache License 2.0 and `NOTICE`. | Rights in the published material are not yet confirmed | Complete the [publication gate](security.md#publication-gate) |
 
@@ -132,6 +187,7 @@ Required CI status checks are pending because the repository has no workflow fil
 | Date | Deviation | Impact | Correction |
 | --- | --- | --- | --- |
 | 2026-12-22 | An agent prepared draft files outside the repository without the approval required by core §7.1. | No Git state changed. No credentials were included. | The Owner applied the resulting patch. Temporary files now use the ignored root `tmp/`. Disposition of the external copies remains with the Owner. |
+| 2026-12-23 | During Issue #6, an agent ran the Gitleaks file scan once on the whole working folder, so it also read ignored local files, including state from the retired account. | The scan ran locally, reported no findings and printed no file contents. Nothing was changed or sent. | Later scans used a copy of the tracked files. The [guide](../infra/terraform/README.md#checks) now says to scan a clean clone. |
 
 ## Verification and acceptance
 
@@ -148,7 +204,18 @@ Required CI status checks are pending because the repository has no workflow fil
 | Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
 | Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
 | Repository ruleset, Actions and Advanced Security readback and enforcement tests | Pending |
-| CI status checks | Pending |
+| Issue #6 CI checks, run locally | Passed, 2026-12-22 and 2026-12-23. See the [evidence](#issue-6-ci-evidence). |
+| Issue #7 Terraform test and quality gate checks, run locally | Passed, 2026-12-23. See the [first evidence](#issue-7-terraform-test-evidence), the [permanent tests](#issue-7-permanent-tests-and-provider-cache), the [review corrections](#issue-7-review-corrections) and the [second review corrections](#issue-7-second-review-corrections). |
+| Owner acceptance of [ADR 0005](decisions/0005-reuse-and-versioning.md) | Accepted, 2026-12-23. Its unimplemented parts are listed there. |
+| Owner acceptance of the `AGENTS.md` changes for Issue #7, and a fresh session that loads them | Pending |
+| Codex technical review of Issue #7 | First review, 2026-12-23: changes required, four findings. [Corrected](#issue-7-review-corrections). |
+| Second Codex review of Issue #7 | Reported by the Owner, 2026-12-23: changes required, two findings. [Corrected](#issue-7-second-review-corrections). |
+| Final Codex review of the Issue #7 commit | Pending |
+| Independent human review of Issue #7 | Pending. [Required before merge](#review-policy). |
+| Owner acceptance of Issue #7 | Pending |
+| First GitHub Actions run, including a new provider download, both Terraform versions and the real quality gate | Pending |
+| Required status check and [enforcement tests](#enforcement-tests) | Pending |
+| Owner acceptance of Issue #6 | Pending |
 
 ### Issue #4 validation evidence
 
@@ -221,5 +288,245 @@ The accepted metadata format was read from the [Terraform 1.17.3 source](https:/
 The drill's `init` and backend check also ran with real Terraform 1.17.3 against a local stand-in for S3 and STS, using synthetic credentials. The backend check matched the settings Terraform stored, and `init` refused credentials for another account. This test also showed that `init` can write a lock object when `TF_WORKSPACE` is set, so the runbook now checks for that variable before `init`.
 
 The stand-ins follow documented behavior and are not AWS. Real listings, versioning, locking, migration and restore remain pending for the AWS bootstrap phase. The test scripts are disposable and are not part of the repository.
+
+### Issue #6 CI evidence
+
+The checks ran locally on 2026-12-22 and 2026-12-23 on uncommitted changes based on `711dec4aafd3c7b39f6c05e1270ce56ccb176c09`. **No GitHub Actions run has taken place.** Each tool matched the SHA-256 digest pinned in the workflow. The Terraform files still have the fingerprint recorded for [Issue #4](#issue-4-validation-evidence).
+
+This is historical evidence for the workflow with the digest below. [Issue #7](#issue-7-terraform-test-evidence) later changed the Terraform job and the quality gate, and records the [current digests](#issue-7-second-review-corrections). The other jobs did not change.
+
+| File | SHA-256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `b255e1a72f9955b61a1c12187dd3c7594dea77e1b80ab7a9b9ae637d6036b52d` |
+| `.trivyignore.yaml` | `c8f3c629c7ed9ea1ac6d6a4c093fbd6cbc771d658b9597b83dda11ef03493b8e` |
+| `infra/terraform/bootstrap/README.md` | `9ad07d287ecc511073ac157b218dbd9bf3551588356274cd4c5be0b6d4bf4e87` |
+| `infra/terraform/bootstrap/tests/runbook/test_runbook.py` | `692c7e9d98d443098570ba2a8c45b8ca8554729659743d779bc3429f9e414e5b` |
+| `infra/terraform/bootstrap/tests/runbook/fake_cli.py` | `6078c6c2a92d26f7f77a3df4e8464f2d019e244ca4f650a034e30bf2c8fd648e` |
+
+| Check | Result |
+| --- | --- |
+| `terraform fmt -check -recursive infra/terraform` with 1.17.3 | Passed |
+| `terraform validate` and `terraform test` with 1.17.3 | Passed, 25 of 25 |
+| `terraform validate` and `terraform test` with 1.11.0 | Passed, 25 of 25. No change to the version constraint is needed. |
+| `terraform init` with the workflow's options | Not run for this issue. The tests reused the folder initialized for Issue #4, and the lock file stayed unchanged. |
+| Runbook tests | Passed, 27 tests |
+| actionlint 1.7.12 with ShellCheck 0.12.0, and the action pin check | Passed |
+| Gitleaks 8.30.1 on the current files and the commits after `origin/main` | Passed, no findings |
+| Trivy 0.77.0 without exceptions | Failed with the two findings below |
+| Trivy 0.77.0 with the accepted exceptions | Passed |
+
+Each defect below was added to a disposable copy, and the matching check failed as intended:
+
+| Check | Defect |
+| --- | --- |
+| Formatting | Extra space in a resource block |
+| Stack discovery, with a stand-in for Terraform | No stack, missing lock file, failing tests in the second stack |
+| Workflow lint | Unquoted variable, untrusted input in a script, action pinned to a tag |
+| Secret scan | Synthetic AWS key with a `gitleaks:allow` comment. The value was not printed. An unknown base commit also fails. |
+| Terraform security scan | `block_public_policy = false`, an expired exception, and a second bucket in the same file with the accepted findings |
+| Quality gate | Failed, skipped, cancelled and missing results |
+| Runbook tests | 12 weakened checks in the guide, one at a time |
+
+The permanent runbook tests replace the disposable script used for [Issue #4](#issue-4-runbook-evidence) and cover the same areas. That script also passed again, 107 of 107, before it was replaced.
+
+### Issue #7 Terraform test evidence
+
+The checks ran locally on 2026-12-23 on uncommitted changes based on `711dec4aafd3c7b39f6c05e1270ce56ccb176c09`. **No GitHub Actions run has taken place.**
+
+This is historical evidence for the workflow with the digest below. It remains the evidence for initialization with a new provider download. The [permanent tests](#issue-7-permanent-tests-and-provider-cache) later replaced the `jq` rules and the disposable scripts.
+
+An independent Codex review found, with High severity, that the Terraform job could pass without running a test. This was reproduced: with no test files, `terraform test` prints "Success! 0 passed, 0 failed." and exits with status 0 in both supported versions. Its JSON summary also reports the status `pass`, so neither the exit status nor the summary status is enough.
+
+| Decision | Reason |
+| --- | --- |
+| Compare the planned tests, the completed tests and the summary in the `-json` results | Finds missing, skipped and unfinished tests without a fixed count. The fields are the same in both versions. |
+| Require every test file in the repository to have run | Terraform ignores files in other directories without a warning |
+| List the required jobs in the quality gate and compare them with the reported results | A job dropped from `needs` alone now fails the gate |
+| Check the results with `jq` | The workflow already uses it, so no dependency is added |
+
+| Item | Value |
+| --- | --- |
+| `.github/workflows/ci.yml` | SHA-256 `a82f1c23810183c59be75b8adba96c889b45feb6ed166232c4384b69e796c85f` |
+| Terraform configuration, lock file and tests | Unchanged. Same fingerprint as [Issue #4](#issue-4-validation-evidence). |
+| `.terraform.lock.hcl` | SHA-256 `f4b3a4fd50b3af31d44df802ac744320fc8534728bf082050ef14660fd81c371` |
+| Terraform 1.17.3 | Installed package. The binary is identical to the one in the release archive pinned in the workflow. |
+| Terraform 1.11.0 | From the archive approved for Issue #6. It matches the pinned digest and HashiCorp's signed checksum list. |
+| AWS provider | 6.75.0, signed by HashiCorp |
+| Other tools | actionlint 1.7.12, ShellCheck 0.12.0, jq 1.8.2, Python 3.12.3 |
+
+The workflow step ran as written in two new copies of the candidate files, one for each version. The copies had no earlier state, plans, backend settings or provider files. The environment held no AWS credentials, and metadata lookups were turned off. A small stand-in answered `git ls-files`, because the copies are not Git repositories.
+
+| Check | Terraform 1.11.0 | Terraform 1.17.3 |
+| --- | --- | --- |
+| `terraform init -backend=false -lockfile=readonly -input=false`, with a new provider download | Passed | Passed |
+| `terraform validate` | Passed | Passed |
+| `terraform test -json` with the new rules | Passed, 25 of 25 | Passed, 25 of 25 |
+| Lock file after the run | Unchanged | Unchanged |
+| `init` with altered checksums, or without the provider entry | Rejected | Rejected |
+
+`terraform fmt -check -recursive infra/terraform` with 1.17.3 and actionlint with ShellCheck also passed.
+
+The cases below used synthetic files, and all ended as expected:
+
+| Area | Cases | Result |
+| --- | --- | --- |
+| Real Terraform, accepted | One stack, a stack with a module, a stack at the repository root, tests beside the code and in JSON | Passed, 4 of 4 with each version |
+| Real Terraform, rejected | No test files, a file without runs, tests in a subdirectory or outside a stack, a failed test, an error that skips later tests, an invalid test file, a failure in the second stack, a module without a lock file or tests, no stack | Rejected, 13 of 13 with each version |
+| Prepared results from a stand-in for Terraform | Missing, malformed, cut off, repeated or empty results, zero tests, wrong counts, the wrong version, and tests failed, skipped or unfinished with exit status 0. Exit statuses 2, 3 and 130 were kept. | As expected, 25 of 25, including one accepted control |
+| Quality gate | Each of the six jobs failed, cancelled, skipped, without a result and missing. Empty and malformed input, and an unlisted job. | As expected, 37 of 37, including one accepted control |
+
+The limits found at this stage were the `jq` version on the runner, matrix or job changes that the gate cannot see, and disposable test scripts. The next section resolves them.
+
+### Issue #7 permanent tests and provider cache
+
+This is historical evidence for the digests below, which the first Codex review covered. The [review corrections](#issue-7-review-corrections) changed all three files.
+
+The checks ran locally on 2026-12-23 on the same base commit. **No GitHub Actions run has taken place.**
+
+| Decision | Reason |
+| --- | --- |
+| Move the Terraform rules from the workflow to `tests/ci/terraform_checks.py` | CI and local runs use the same code, and tests can import it |
+| Replace `jq` with Python in the Terraform rules and the quality gate | `jq` is not part of the approved local toolchain. Python is, and the workflow already used it. |
+| Run the gate script taken from the workflow in the tests | The gate job has no checkout, so its script stays in the workflow. The tests have no second copy of it. |
+| Check only copies of Git-tracked files | Ignored state, plans and backend settings in the working tree are never used |
+
+| File | SHA-256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `60bdb03c78b5bb888ed0d906c0953e9e36beecb435849826a28aaa974feb6911` |
+| `tests/ci/terraform_checks.py` | `c36a1038bca6b727617c300ab214e90f920db9b5dd6d9f214c4a22e423634eec` |
+| `tests/ci/test_ci.py` | `786dcfd5758724ebef4a01be14604a894f42cdc9721f3f710ca71f5c09021048` |
+
+The Terraform configuration, lock file and tests still have the [Issue #4](#issue-4-validation-evidence) fingerprint.
+
+| Check | Result |
+| --- | --- |
+| `python3 -I tests/ci/test_ci.py` with Terraform 1.17.3 and 1.11.0 | Passed, 24 tests with each version, on Python 3.12.3. Also passed with Terraform 1.17.3 on Python 3.15.2. |
+| 24 rules weakened one at a time in disposable copies of the scripts and workflow | The tests failed for all 24. The unchanged control passed. |
+| `python3 -I tests/ci/terraform_checks.py` with Terraform 1.17.3 and 1.11.0 | Passed, 25 of 25 mock tests with each version |
+| Git file discovery | Checked with real Git in this repository. The bootstrap stack is found, and an ignored `.tf` file is not listed. |
+
+The tests cover the [earlier cases](#issue-7-terraform-test-evidence). They also check that every job is in the quality gate, that both Terraform versions are in the matrix, and that the Terraform job runs these scripts.
+
+**Provider cache.** The runs used the Owner's shared cache one after another, with the committed lock file in readonly mode. This is cached initialization, not a new download, except for the first run.
+
+| Run | Provider source | Time |
+| --- | --- | --- |
+| 1. Terraform 1.17.3, empty cache | Downloaded once, signed by HashiCorp | 155 s |
+| 2. Terraform 1.11.0 | Shared cache | 14 s |
+| 3. Terraform 1.17.3 | Shared cache. The cached files did not change. | 4 s |
+
+The cache holds one copy of 777 MB. In runs 1 and 2 the working folder used 28 KB and linked to the cache, and it held no state or backend files. The lock file did not change.
+
+**Limits**
+
+- The download steps, the matrix, the real job results and the check names can be confirmed only on GitHub.
+- The synthetic stacks use a stand-in for the Git file list, because creating test repositories needs Git writes that agents may not make. Real Git is checked on this repository only.
+- Rejection of altered provider checksums was shown earlier with a local provider copy. It was not repeated against the shared cache, because Terraform could then download the provider again.
+- The script removes AWS settings but is not a network sandbox.
+- These tests are part of the change they check. Review is still needed for edits to the workflow and to `tests/ci/`.
+
+### Issue #7 review corrections
+
+This is historical evidence for the digests below. The [second review corrections](#issue-7-second-review-corrections) changed both files in `tests/ci/`.
+
+The Codex review confirmed the results above and reported four findings. The corrections were checked locally on 2026-12-23 on the same base commit. **No GitHub Actions run has taken place.**
+
+| Finding | Correction |
+| --- | --- |
+| Malformed results could pass | The script checks the structure and types of every result it uses. It rejects text or objects in place of run lists, repeated tests and keys, and counts that are negative, Boolean or not whole numbers. |
+| Local scratch and copy boundaries were incomplete | Local runs use only a checked `tmp/`. CI selects the runner's folder explicitly. Only listed kinds of [stack files](../infra/terraform/README.md#stack-files) are copied, protected files and symbolic links stop the run before anything is read, and new Terraform files are included with a warning. |
+| Provider integrity depended on the user's CLI configuration | Terraform runs with its own home folder, CLI configuration and short list of variables. The script locks the shared cache folder for the whole run. |
+| Invalid output bytes could hide the exit status | Output is captured as bytes, and the exit status is checked before the results are read. Invalid text in successful output fails. |
+
+| File | SHA-256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `78926296612169cbfa5f744c6f434f893ff8d1ba714c59d0c0bbf2537a5a07b3` |
+| `tests/ci/terraform_checks.py` | `5729890baac6aa97572140076ae6749acd71246764c6710b37546dcc07509381` |
+| `tests/ci/test_ci.py` | `58b20d5afdf80bfa1e77ef2aeacda44c6fbb7cd69a0f3dd880e209bbd8a1b1e2` |
+
+The Terraform configuration, lock file and tests still have the [Issue #4](#issue-4-validation-evidence) fingerprint.
+
+| Check | Result |
+| --- | --- |
+| `python3 -I tests/ci/test_ci.py` with Terraform 1.17.3 and 1.11.0 | Passed, 40 tests with each version |
+| 63 rules weakened one at a time in disposable copies of the scripts and workflow | The tests failed for all 63. The unchanged control passed. The first round found two gaps in the tests, which were closed. |
+| `python3 -I tests/ci/terraform_checks.py` with Terraform 1.17.3 and 1.11.0, started together | Passed, 25 of 25 mock tests with each version. The second run waited for the first. |
+| Provider source in both runs | Shared cache. This is cached initialization, not a new download. |
+| Cache before and after | Still one copy of 777 MB, with the same files, sizes and times |
+| Working folder of one run | 104 KB: nine stack files, a link to the cached provider, and the generated configuration |
+| The real stack with a provider development override in the home folder | A control showed the override active. The script ignored it and passed with both versions. |
+
+**Limits**
+
+- The GitHub run is still pending. It must confirm the downloads, both matrix jobs, the check names, the real job results, and that `RUNNER_TEMP` has no symbolic link in its path. `--github-runner` has not been used with a real provider.
+- A new download with the controlled configuration was not tested, to avoid downloading the provider again. The new downloads above used the earlier workflow step.
+- Rejection of altered provider checksums was not repeated, for the reason given above.
+- The cache lock is advisory. Other Terraform commands do not respect it.
+- Protected files are recognized by name, not by content.
+- The script limits what Terraform is given. It is not a filesystem or network sandbox.
+- These tests are part of the change they check, so review is still needed.
+
+### Issue #7 delivery scope
+
+The Owner decided on 2026-12-23 that each child issue of Issue #6 has its own branch, review, commit and pull request. The Issue #7 commit therefore holds the formatting job, the Terraform job and the quality gate for these two. The runbook tests, workflow lint, secret scan and Terraform security scan follow with later child issues. The evidence above used the combined workflow with all six checks.
+
+| File in the Issue #7 commit | SHA-256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `39ab4b0d575f4344a4219a9ec536880cde5415d1f526685435813972849a4b6a` |
+| `AGENTS.md` | `94217f07f55df264a96b671760f40f1a998e1eedf41a7745e071918d2d3175e3` |
+| Both files in `tests/ci/` | See the [second review corrections](#issue-7-second-review-corrections) |
+
+These checks ran locally on the same date, before the second review corrections. **No GitHub Actions run has taken place.**
+
+| Check | Result |
+| --- | --- |
+| `python3 -I tests/ci/test_ci.py` with the combined and the Issue #7 workflow | Passed, 40 tests with each workflow and each Terraform version |
+| `python3 -I tests/ci/terraform_checks.py` with Terraform 1.17.3, using an empty Git index, so that Git reported every file as new | Passed, 25 of 25 mock tests, with a warning for each of the nine stack files. Nothing was staged. |
+| The same command with Terraform 1.11.0 and the normal index | Passed, 25 of 25 mock tests |
+| Provider source | Shared cache. Nothing was downloaded again, and the lock file did not change. |
+| Formatting, and actionlint with ShellCheck on both workflows | Passed |
+
+A new download with the corrected configuration and the first GitHub Actions run are still pending.
+
+### Issue #7 second review corrections
+
+The second Codex review reported two findings. The corrections were checked locally on 2026-12-23 on the same base commit. **No GitHub Actions run has taken place.**
+
+| Finding | Correction |
+| --- | --- |
+| Unsupported progress values and numbers such as `NaN` were accepted | Only the progress values that the source code of both Terraform versions writes are accepted, for runs and for files. A status is accepted only on a completed result. `NaN`, infinite numbers and numbers too large to store are rejected anywhere in the output. |
+| Discovery did not follow all Git exclusions, and any exclusion could approve `tmp/` | New files are listed with `--exclude-standard`. `tmp/` is accepted only if the `/tmp/` rule in the root `.gitignore` is the one that applies. |
+
+| File | SHA-256 |
+| --- | --- |
+| `tests/ci/terraform_checks.py` | `315588db3e43c700ed91c500becfc1763344bd679d9762e2d0fe756c33b89496` |
+| `tests/ci/test_ci.py` | `c2f76d0ba8662c4b886f6eed346f6c689b652c6b3ae992b41eb33a1eafa7aa0c` |
+
+`AGENTS.md` and both workflow versions keep the digests recorded above. The Terraform configuration, lock file and tests still have the [Issue #4](#issue-4-validation-evidence) fingerprint.
+
+| Check | Result |
+| --- | --- |
+| `python3 -I tests/ci/test_ci.py` with Terraform 1.17.3 and 1.11.0 | Passed, 43 tests with each version, with the combined and the Issue #7 workflow |
+| The new tests against the previous script | Failed as intended, for both findings |
+| 71 rules weakened one at a time in disposable copies | The tests failed for all 71. The unchanged control passed. An earlier round found one gap in the tests, which was closed. |
+| `python3 -I tests/ci/terraform_checks.py` with Terraform 1.17.3 and 1.11.0, started together | Passed, 25 of 25 mock tests with each version |
+| Provider source | Shared cache in both runs. This is cached initialization. The cached files and the lock file did not change. |
+
+The Git tests use small synthetic repositories in `tmp/`, written as plain files without a Git command, and synthetic user settings. The Owner's Git settings were not changed.
+
+**Limits:** the earlier [limits](#issue-7-review-corrections) still apply. A Terraform file that a personal Git exclusion covers is left out of a local run without a warning, although CI would check it once it is committed.
+
+### Accepted scan findings
+
+The Owner approved these temporary exceptions on 2026-12-23 and acknowledged the residual risks.
+
+| Finding | Severity | Resource in `infra/terraform/bootstrap/main.tf` | Reason | Residual risk |
+| --- | --- | --- | --- | --- |
+| AWS-0132: the bucket does not use a customer-managed key | High | `aws_s3_bucket_server_side_encryption_configuration.terraform_state` | [ADR 0002](decisions/0002-state-and-bootstrap.md) starts with S3-managed keys and adds customer-managed keys when separate key control is justified | Reduced control over the encryption key lifecycle |
+| AWS-0089: the bucket has no access logging | Low | `aws_s3_bucket.terraform_state` | No log bucket exists yet. Audit logging is planned for the [operations phase](architecture.md#implementation-phases). | No S3 access logs for the state bucket |
+
+- **Scope:** only these two resources. The approval does not extend to later resources or other projects. [`.trivyignore.yaml`](../.trivyignore.yaml) limits the exceptions to the file, and a separate CI step limits them to the resources.
+- **Expiry:** 2027-06-30. CI then fails until the findings are fixed or reviewed again.
+- **Reassessment:** required before live AWS deployment, even if that comes before the expiry date. **Pending.** CI cannot check this condition, so the [bootstrap guide](../infra/terraform/bootstrap/README.md#bootstrap-procedure) lists it as a precondition.
 
 **Rollback:** revert the adoption change through a reviewed pull request and suspend agent work until an accepted baseline is restored. Reassess this record when a framework pin, agent path, permission, visibility, staffing or material risk changes.

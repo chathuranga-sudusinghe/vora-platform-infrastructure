@@ -5,9 +5,11 @@
   Cloud Engineering · Infrastructure as Code · Secure Delivery · Automation
 </p>
 
-VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It starts with secure Terraform state storage. Identity, approved delivery and monitoring follow in later phases of the planned `v1.0.0` release.
+VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It starts with secure Terraform state storage and automated quality checks. Identity, approved delivery and monitoring follow in later phases of the planned `v1.0.0` release.
 
 > **No AWS resources are deployed from this repository.** The Terraform bootstrap is implemented as code and tested with a mock provider. It has not been run against AWS.
+>
+> The CI workflow is implemented and its checks passed locally. It has not run on GitHub yet.
 
 ## Contents
 
@@ -26,9 +28,9 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 
 | Status | Scope |
 | --- | --- |
-| Implemented | Terraform code for the state bucket, its protections, account checks and S3 backend settings |
-| Validated offline | Formatting, configuration validation and mock-provider tests. See [testing](#testing-and-validation). |
-| Planned for `v1.0.0` | Continuous integration, GitHub OIDC and roles, release pipeline, audit, alerts, drift detection and cost controls |
+| Implemented | Terraform code for the state bucket, its protections, account checks and S3 backend settings, and a GitHub Actions workflow for continuous integration |
+| Validated offline | Formatting, configuration validation, mock-provider tests, runbook tests and security scans. See [testing](#testing-and-validation). |
+| Planned for `v1.0.0` | Required status checks, GitHub OIDC and roles, release pipeline, audit, alerts, drift detection and cost controls |
 | Deployed | Nothing |
 
 ## Implemented capabilities
@@ -38,6 +40,7 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 - **Protected state storage.** One S3 bucket with versioning, encryption, blocked public access and TLS-only access. Its name is reserved to the account. Terraform refuses plans that would destroy it, which does not stop deletion through AWS directly.
 - **State locking.** Backend settings use S3 native lock files.
 - **Fresh bootstrap.** The stack starts with local state. Moving that state to S3 is a separate, Owner-authorized step.
+- **Quality gates.** A read-only workflow checks Terraform on two versions, the runbook, workflows, secrets and security settings. One final check fails unless all of them pass.
 
 ## Architecture
 
@@ -68,6 +71,8 @@ The Owner applies `bootstrap`, so the pipeline cannot change its own permissions
 
 To use the bootstrap in another account or Region, change its [inputs](infra/terraform/bootstrap/README.md#inputs). Shared modules are added when a second stack or project needs the same capability.
 
+Each project chooses its own Terraform and provider versions, within the constraints of the modules it uses. The platform has its own release cycle. See [versions and releases](docs/architecture.md#versions-and-releases).
+
 ## Terraform state management
 
 Every stack has its own state key:
@@ -96,6 +101,7 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 | State encryption, versioning, public access blocks and TLS-only access | Implemented as code |
 | Protection against destroying the state bucket through Terraform | Implemented as code. AWS permissions are not yet restricted. |
 | Checks that credentials belong to the approved AWS account | Implemented as code |
+| Read-only CI without AWS credentials, with pinned actions and tools | Implemented as code. Not yet run on GitHub. |
 | GitHub OIDC, temporary credentials and least-privilege roles | Planned |
 | Secrets Manager with access separated by project | Planned |
 | Human approval of the exact deployment plan | Planned |
@@ -104,7 +110,9 @@ The Owner controls merges, releases, AWS access and deployment. AI tools assist 
 
 ## AWS deployment and CI/CD
 
-There are no workflows or deployments yet. In the planned design, pull requests run offline checks without AWS access. A stable release then creates a plan, and a person approves that exact plan before it is applied. See the [delivery design](docs/architecture.md#delivery).
+The [CI workflow](.github/workflows/ci.yml) runs on feature branch pushes and on pull requests to `dev` and `main`. It has no AWS access. See [continuous integration](docs/architecture.md#continuous-integration) for its checks and limits.
+
+There is no deployment pipeline yet. In the planned design, a stable release creates a plan, and a person approves that exact plan before it is applied. See the [delivery design](docs/architecture.md#delivery).
 
 ## Monitoring and operational reliability
 
@@ -114,9 +122,11 @@ CloudTrail audit logs, alerts, scheduled drift detection and budgets are planned
 
 ## Testing and validation
 
-The [mock-provider tests](infra/terraform/bootstrap/tests/bootstrap.tftest.hcl) need no AWS credentials. They check the bucket controls, names, state keys and backend settings, and confirm that invalid inputs and the wrong account are rejected.
+The [mock-provider tests](infra/terraform/bootstrap/tests/bootstrap.tftest.hcl) need no AWS credentials. They check the bucket controls, names, state keys and backend settings, and confirm that invalid inputs and the wrong account are rejected. They pass on Terraform 1.11.0, the minimum version, and 1.17.3.
 
-Mock tests check the Terraform configuration. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/adoption.md#issue-4-validation-evidence). Run the checks with the commands in [local setup](#local-setup).
+The [runbook tests](infra/terraform/bootstrap/tests/runbook/test_runbook.py) run the commands of the bootstrap guide with synthetic state and stand-ins for `aws` and `terraform`.
+
+These tests check the configuration and the procedure. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/adoption.md#issue-6-ci-evidence). Run the checks with the commands in [local setup](#local-setup).
 
 ## Technology stack and repository layout
 
@@ -125,10 +135,13 @@ Mock tests check the Terraform configuration. They do not prove how AWS behaves,
 | [Terraform](https://developer.hashicorp.com/terraform) | Infrastructure as code and tests. [versions.tf](infra/terraform/bootstrap/versions.tf) sets the supported versions. |
 | [AWS provider](https://registry.terraform.io/providers/hashicorp/aws/latest) | AWS resources, pinned by the [lock file](infra/terraform/bootstrap/.terraform.lock.hcl) |
 | Amazon S3 | State storage and locking |
-| GitHub Actions, OIDC, CloudTrail and AWS Budgets | Planned |
+| [GitHub Actions](.github/workflows/ci.yml) | Continuous integration |
+| Gitleaks, Trivy, actionlint and ShellCheck | [Security and workflow checks](docs/references.md#tool-versions) |
+| GitHub OIDC, CloudTrail and AWS Budgets | Planned |
 
 | Path | Purpose |
 | --- | --- |
+| [`.github/workflows/`](.github/workflows/ci.yml) | CI workflow |
 | [`infra/terraform/bootstrap/`](infra/terraform/bootstrap/README.md) | State storage stack and tests |
 | [`docs/`](docs/architecture.md) | Architecture, security, decisions, roadmap and references |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI-assisted work |
@@ -145,25 +158,26 @@ Then validate and test the stack. The first command downloads the locked AWS pro
 
 ```bash
 cd infra/terraform/bootstrap
-terraform init -backend=false -lockfile=readonly
+terraform init -backend=false -lockfile=readonly -input=false
 terraform validate
 terraform test
 ```
 
-These commands create no AWS resources. Only the Owner runs the [bootstrap procedure](infra/terraform/bootstrap/README.md#bootstrap-procedure).
+These commands create no AWS resources. The [Terraform guide](infra/terraform/README.md#checks) lists the other CI checks. Only the Owner runs the [bootstrap procedure](infra/terraform/bootstrap/README.md#bootstrap-procedure).
 
 ## Current limitations
 
 - The bootstrap has not been run in AWS. Migration, locking and restore steps are documented but untested.
-- The minimum supported Terraform version, 1.11, has not been tested. The CI phase will cover it.
-- No CI checks, OIDC provider, IAM roles or deployment pipeline exist yet.
+- The CI workflow has not run on GitHub, and no status check is required for merging yet.
+- Two security scan findings are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
+- No OIDC provider, IAM roles or deployment pipeline exist yet.
 - State uses S3-managed encryption keys. Customer-managed keys are not configured.
 - One AWS account will hold every environment at first, which limits isolation between them.
 - Only the standard AWS partition is supported.
 
 ## Roadmap
 
-`v1.0.0` is the only planned release. Its remaining phases cover continuous integration, publication, AWS bootstrap, the release pipeline and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
+`v1.0.0` is the only planned release. Its remaining phases cover live verification of continuous integration, publication, AWS bootstrap, the release pipeline and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
 
 Networking, containers, Kubernetes, AI/ML infrastructure and multi-account support are [possible future enhancements](docs/roadmap.md#future-enhancements) with no assigned version.
 

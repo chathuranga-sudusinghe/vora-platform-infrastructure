@@ -47,6 +47,8 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 
 **No control has been verified in AWS.** The [tests](tests/bootstrap.tftest.hcl) use a mock provider and show what the configuration requests, not how AWS responds.
 
+The [runbook tests](tests/runbook/test_runbook.py) run the guide's state comparison, backend metadata, key status, recovery, migration and restore drill commands. They use synthetic state and [stand-ins](tests/runbook/fake_cli.py) for `aws` and `terraform`. A change to a tested command block needs a matching test. Run them as described in [checks](../README.md#checks).
+
 The two deletion settings act only within Terraform. Removing the resource from the configuration also removes `prevent_destroy`, and neither setting stops a person or role with enough AWS permissions from deleting objects, versions or an empty bucket. Limiting those permissions depends on the planned IAM roles.
 
 ## Backend lifecycle
@@ -65,7 +67,7 @@ In a live checkout, `backend.tf` shows as modified because the template replaces
 
 Only the repository owner performs these steps, in the approved AWS bootstrap phase. **They have not been run against AWS.** Creating the bucket, migrating state, writing drill objects and deleting recovery copies each need separate authorization.
 
-Before starting, confirm the new account, Region, budget alert and temporary administrator access. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
+Before starting, confirm the new account, Region, budget alert and temporary administrator access. Also confirm that the Owner has reassessed the [accepted scan findings](../../../docs/adoption.md#accepted-scan-findings) on encryption keys and access logging. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
 
 State can contain sensitive values. Do not print it, share it or paste it into an issue.
 
@@ -619,6 +621,6 @@ If a later Terraform release changes the format, do not bypass or loosen the che
 1. Read the format in the source code of that exact Terraform release.
 2. Run `init` with that release against a local stand-in for S3, and compare the file it writes.
 3. Add the new version and its exact fields to `BACKEND_FORMATS`. Keep the entry for each version still in use. If the meaning of the settings changed, update `backend` as well.
-4. Test the new format, and test that missing and unknown versions are still rejected. Record the evidence in the [adoption record](../../../docs/adoption.md#issue-4-runbook-evidence).
+4. Add the new format to the [runbook tests](tests/runbook/test_runbook.py), and keep the tests that reject missing and unknown versions. Record the evidence in the [adoption record](../../../docs/adoption.md#issue-6-ci-evidence).
 
 After a failed retrieval, use a new file name for the next authorized attempt and keep the earlier file.

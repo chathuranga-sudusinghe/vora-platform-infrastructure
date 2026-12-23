@@ -102,15 +102,65 @@ Checked on 2026-12-22 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | [Workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) | `release`, `GITHUB_TOKEN` limits | Release-triggered deployment |
 | [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) | Tag and asset protection, attestation | Release integrity |
 
+### Continuous integration (Issue #6)
+
+Checked on 2026-12-22 for the [CI workflow](../.github/workflows/ci.yml).
+
+| Source | Section | Use |
+| --- | --- | --- |
+| [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub | Skipped checks, eligible events, seven-day limit | Quality gate that always runs, and no path filters |
+| [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), GitHub | Required status checks, strict and loose | Branch protection settings |
+| [Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), GitHub | A re-run keeps the original commit | New run after the target branch moves |
+| [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts), GitHub | Contexts available in job names | Separate check names for pushes and pull requests |
+| [Runner images](https://github.com/actions/runner-images), GitHub | Ubuntu 24.04 label | Fixed runner version. Its preinstalled tools still change. |
+| [Trivy misconfiguration checks](https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/scanner/misconfiguration/check/builtin.md) and [filtering](https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/configuration/filtering.md), Aqua Security | Embedded checks, `.trivyignore.yaml` | Repeatable scans and exceptions with an expiry date |
+| [Trivy advisory GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23), Aqua Security | March 2026 supply chain compromise | Attackers replaced release files and action tags. CI therefore avoids the Trivy action and pins a later, immutable release by digest. |
+| [Gitleaks](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md) | `git` and `dir` commands, redaction | Secret scan |
+| [actionlint usage](https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md) | ShellCheck integration | Workflow lint |
+
+### Terraform test evidence (Issue #7)
+
+Checked on 2026-12-23 for the Terraform job and the quality gate in the [CI workflow](../.github/workflows/ci.yml), the [CI scripts](../tests/ci/terraform_checks.py) and the [provider cache](../infra/terraform/README.md#provider-cache).
+
+| Source | Section | Use |
+| --- | --- | --- |
+| [Test command](https://developer.hashicorp.com/terraform/cli/commands/test), HashiCorp | `-json`, `-test-directory` | Machine-readable results. The page does not describe the message fields, so they were read from the source below. |
+| Terraform test view, [1.11.0](https://github.com/hashicorp/terraform/blob/v1.11.0/internal/command/views/test.go) and [1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/views/test.go), and its message types, [1.11.0](https://github.com/hashicorp/terraform/blob/v1.11.0/internal/command/views/json/test.go) and [1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/views/json/test.go), HashiCorp | `test_abstract`, `test_run`, `test_summary` | The fields CI reads are the same in both releases. Recheck them for each new Terraform release. |
+| Terraform test progress, [1.11.0](https://github.com/hashicorp/terraform/blob/v1.11.0/internal/moduletest/progress.go) and [1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/moduletest/progress.go), HashiCorp | `Progress` | The values are `starting`, `running`, `teardown` and `complete` in both releases. The test view writes `running` only for runs, and a status only for completed results. |
+| Terraform file discovery, [1.11.0](https://github.com/hashicorp/terraform/blob/v1.11.0/internal/configs/parser_config_dir.go) and [1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/configs/parser_file_matcher.go), HashiCorp | Test file matching | Test files are read from the stack directory and `tests/`, not from subdirectories |
+| [Terraform issue 36442](https://github.com/hashicorp/terraform/issues/36442) | Report and maintainer replies. Closed. | Reports "Success! 0 passed" when no test file is found. Supporting evidence only. The behavior was reproduced locally with 1.11.0 and 1.17.3. |
+| [Init command](https://developer.hashicorp.com/terraform/cli/commands/init) and [dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock), HashiCorp | `-lockfile=readonly`, lock file scope | Provider checksums are verified and the lock file is not changed. It belongs to the root module of a configuration. |
+| [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) and [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), GitHub | `needs.<job_id>.result`, `jobs.<job_id>.needs` | Results are `success`, `failure`, `cancelled` or `skipped`. The gate accepts only `success`. |
+| [CLI configuration file](https://developer.hashicorp.com/terraform/cli/config/config-file), HashiCorp | Provider plugin cache | One shared provider copy, linked where possible and checked against the lock file. Parallel `init` runs are not supported, and `plugin_cache_may_break_dependency_lock_file` stays off. |
+| The same page | Locations, implied local mirrors, development overrides | `TF_CLI_CONFIG_FILE` selects the file. `dev_overrides` turn off version and checksum checks. An explicit `provider_installation` block replaces the implied mirrors. |
+| Terraform CLI configuration loading, [1.11.0](https://github.com/hashicorp/terraform/blob/v1.11.0/internal/command/cliconfig/cliconfig.go) and [1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/cliconfig/cliconfig.go), HashiCorp | `LoadConfig` | With `TF_CLI_CONFIG_FILE` set, Terraform does not read `~/.terraformrc` or the `*.tfrc` files in `~/.terraform.d`. An invalid file gives only a warning, which was reproduced with both versions. |
+| [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#runner-context), GitHub | `runner.temp` | The runner empties this folder at the start and end of each job |
+| [fcntl](https://docs.python.org/3.12/library/fcntl.html#fcntl.flock), Python Software Foundation | `flock` | The lock is on the cache folder itself, so it needs no extra file. The regression tests show that a second run waits. |
+| [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), GitHub | Custom shell | The gate script runs with Python, so the regression tests can run the same text |
+| [`git ls-files`](https://git-scm.com/docs/git-ls-files), Git | Default output, `-z`, `--others`, `--exclude-standard` | Lists tracked files, and new files that no `.gitignore` file, `.git/info/exclude` or global Git ignore file covers |
+| [`git check-ignore`](https://git-scm.com/docs/git-check-ignore) and [gitignore](https://git-scm.com/docs/gitignore), Git | `--verbose`, order of precedence | Shows the file and rule that decide. `--verbose` also reports rules that start with `!`, so a match alone does not prove that a path is ignored. |
+| [json](https://docs.python.org/3/library/json.html#standard-compliance-and-interoperability), Python Software Foundation | Standard compliance, `parse_constant` | Python accepts `NaN`, infinite numbers and repeated names by default, so the script rejects them |
+| [unittest](https://docs.python.org/3.12/library/unittest.html), Python Software Foundation | Python 3.12 | Regression tests without another dependency |
+| [Terraform block](https://developer.hashicorp.com/terraform/language/block/terraform) and [version constraints](https://developer.hashicorp.com/terraform/language/expressions/version-constraints), HashiCorp | `required_version`, `required_providers`, module versions | The root module and every child module can limit versions, and all limits apply. This supports [independent project versions](architecture.md#versions-and-releases). |
+| [Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), GitHub | `workflow_call`, inputs | Basis for a future enhancement. Not implemented. |
+| [Terraform 1.11.0 checksums](https://releases.hashicorp.com/terraform/1.11.0/terraform_1.11.0_SHA256SUMS), HashiCorp | `linux_amd64` archive | The pinned digest matches the list, and the list has a valid HashiCorp signature |
+
 ## Tool versions
 
-Observed as the latest stable releases on 2026-12-22. Terraform 1.17.3 and AWS provider 6.75.0 were used to validate Issue #4. The CI phase will set the versions it runs.
+Observed as the latest stable releases on 2026-12-22, except Terraform 1.11.0, which is the minimum version. The [CI workflow](../.github/workflows/ci.yml) holds the SHA-256 digest of every tool it downloads. The digests come from the publisher's release page or checksum file.
 
 | Tool | Latest release | In the repository now |
 | --- | --- | --- |
-| [Terraform](https://github.com/hashicorp/terraform/releases/tag/v1.17.3) | 1.17.3 | `>= 1.11, < 2.0` |
+| [Terraform](https://github.com/hashicorp/terraform/releases/tag/v1.17.3) | 1.17.3 | `>= 1.11, < 2.0`. CI runs 1.11.0 and 1.17.3. |
 | [AWS provider](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0) | 6.75.0 | `~> 6.37`, locked at 6.75.0 |
 | [configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3) | 6.3.3 | Not used |
+| [actions/checkout](https://github.com/actions/checkout/releases/tag/v7.0.1) | 7.0.1 | Pinned to `3d3c42e5aac5ba805825da76410c181273ba90b1`, the commit shown on the release page |
+| [actionlint](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) | 1.7.12 | CI, workflow lint |
+| [ShellCheck](https://github.com/koalaman/shellcheck/releases/tag/v0.12.0) | 0.12.0 | CI, scripts inside workflows |
+| [Gitleaks](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | 8.30.1 | CI, secret scan |
+| [Trivy](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0) | 0.77.0 | CI, Terraform security scan |
+
+GitHub Actions and tool versions have no automatic updates. Check for new releases, and update the version and digest together, in a reviewed change. CI downloads these tools, and the repository does not distribute them.
 
 ## Roadmap sources
 

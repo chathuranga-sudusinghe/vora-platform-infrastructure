@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: target design.** The state storage in the `bootstrap` stack is implemented as code and tested offline. Nothing described here is deployed. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
+**Status: target design.** The state storage in the `bootstrap` stack and the [CI workflow](#continuous-integration) are implemented as code and tested offline. Nothing described here is deployed. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
 
 ## Scope and ownership
 
@@ -73,6 +73,55 @@ flowchart LR
 6. **Verification.** Health checks and a follow-up plan must pass before the deployment is recorded as successful.
 
 A failed deployment stops and raises an alert. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically. See [ADR 0003](decisions/0003-release-delivery.md).
+
+### Continuous integration
+
+**Status:** implemented and checked locally. No GitHub run has taken place.
+
+The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches and on pull requests to `dev` and `main`. A newer run for the same branch or pull request cancels the older one.
+
+| Check | What it does |
+| --- | --- |
+| Terraform format | Checks formatting with the reference version |
+| Terraform 1.11.0 and Terraform 1.17.3 | Run the [CI regression tests](../tests/ci/test_ci.py). Then run `init` without a backend, `validate` and the mock tests in every stack, and confirm that every planned test passed and no lock file changed. |
+| Runbook tests | Run the bootstrap guide's commands with synthetic state |
+| Workflow lint | Runs actionlint and ShellCheck, and requires full commit SHA pins |
+| Secret scan | Runs Gitleaks on the current files and on the commits that the change adds |
+| Terraform security scan | Runs Trivy with the checks built into its pinned release |
+| Quality gate | Fails unless every check above succeeded. A failed, cancelled or skipped check fails it. |
+
+`Quality gate` is the only check to require, so adding a check needs no settings change. Branch pushes report `Quality gate (push)` instead, because they test the branch alone and not the merge result.
+
+**Security boundary**
+
+- The token can only read repository contents, and checkout does not store it.
+- Jobs receive no project secrets, AWS credentials or OIDC token, and use no caches or artifacts.
+- Actions are pinned to commit SHAs. Tools are pinned to a version and a SHA-256 digest, so a replaced file stops the job.
+- Findings show the rule and location of a possible secret, not its value.
+- The workflow does not use path filters, which could leave a check unreported.
+
+**Limits**
+
+- A pull request can change the workflow and the scripts that check it. Workflow and `tests/ci/` changes therefore need independent human review.
+- The secret scan does not cover older history. That review belongs to the [publication gate](security.md#publication-gate).
+- Runner images and their preinstalled tools, such as `git` and `jq`, are maintained by GitHub and can change.
+
+**Adding code**
+
+- A new stack or reusable module needs no workflow change. CI finds every directory with tracked Terraform files and requires a committed lock file and tests in each. The [test rules](../infra/terraform/README.md#test-rules) explain this.
+- A new job must also be added to `needs` and `REQUIRED` in the quality gate. The regression tests fail if it is missing.
+
+### Versions and releases
+
+Approved by the Owner on 2026-12-23.
+
+- **This repository:** CI tests Terraform 1.11.0, the lowest supported version, and 1.17.3, the current reference version. These versions and their checksums make its own tests repeatable. Other versions within the constraint are allowed but not tested.
+- **Projects that use the platform:** each project chooses its Terraform version, provider versions, lock file, configuration, environment settings and CI/CD. A project that uses a platform module must also meet that module's version constraints, because Terraform applies the constraints of every module together.
+- **Releases:** the platform has its own release cycle. A new Terraform or provider release does not require a platform release. Platform releases follow changes to the platform, compatibility needs, security fixes and the [versioning policy](roadmap.md#versioning).
+
+**Future enhancement, not implemented:** reusable GitHub Actions workflows, started with `workflow_call`, that take settings such as the Terraform version as inputs. [ADR 0005](decisions/0005-reuse-and-versioning.md) covers reuse in general.
+
+### Early releases
 
 Versions `v0.y.z` can exercise the pipeline before v1.0.0, as Semantic Versioning allows for initial development.
 

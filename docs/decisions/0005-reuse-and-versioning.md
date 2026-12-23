@@ -1,25 +1,49 @@
 # 0005: Reuse and versioning
 
-**Status:** Proposed. Reusable modules and workflows are an approved direction.
+**Status:** Accepted, 2026-12-23. This accepts the design. The [implementation status](#implementation-status) shows what exists today.
 
 ## Context
 
-The earlier design prohibited module references between repositories. That avoids coupling but makes each project repeat the same work.
+The earlier design prohibited module references between repositories. That avoids coupling but makes each project repeat the same work. Projects also differ in their requirements and upgrade at different times, so shared code must not force one set of tools or versions on all of them.
 
 ## Decision
+
+**Reuse**
 
 - Provide shared Terraform modules and reusable GitHub Actions workflows from this repository.
 - Consumers pin a full commit SHA and note the matching release version.
 - Modules take account, region, environment and tags as inputs, and receive providers from the caller.
-- Follow Semantic Versioning for the [documented public API](../roadmap.md#versioning).
 - Add a module only when a second stack or project needs it. Each module includes an example, tests and an owner.
+
+**Independent projects**
+
+- Each project manages its own configuration, environments, CI/CD, Terraform version, provider versions and lock file. A project that uses a platform module must meet that module's version constraints.
+- Each project keeps its own state, permissions and approvals.
+
+**Versions and releases**
+
+- The platform's CI tests specific Terraform versions for this repository only. Projects do not have to use them, and other versions are not claimed as tested. See [versions and releases](../architecture.md#versions-and-releases).
+- The platform has its own release cycle. A new Terraform or provider release does not require a platform release.
+- Follow Semantic Versioning for the [documented public API](../roadmap.md#versioning).
+
+## Implementation status
+
+| Capability | Status |
+| --- | --- |
+| Stack inputs and separate state keys | Implemented in the bootstrap stack. Not deployed. |
+| Compatibility testing of this repository | Implemented in CI and passed locally. Not yet run on GitHub. |
+| Separate project permissions and approvals | Planned with the identity and delivery phases |
+| Shared modules | Not implemented. None is needed yet. |
+| Reusable workflows with inputs (`workflow_call`) | Future enhancement. Not implemented. |
+| Platform releases | None yet |
 
 ## Consequences
 
 - Projects upgrade when they choose, and old versions may remain in use.
 - Breaking changes need a major release and migration guide.
-- Consumers keep separate state, roles and approvals.
+- Module constraints limit the versions a project can choose, so they should be no stricter than necessary.
+- A project tests the versions it chooses if the platform's CI does not cover them.
 
 ## Alternatives
 
-Copying code causes divergence. A private registry adds cost and administration without a current need. Git submodules make updates and review harder.
+Copying code causes divergence. A private registry adds cost and administration without a current need. Git submodules make updates and review harder. Requiring one Terraform version for every project would tie their upgrades to the platform.
