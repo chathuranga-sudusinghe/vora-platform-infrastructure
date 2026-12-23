@@ -1,0 +1,134 @@
+#!/usr/bin/env -S python3 -I
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
+"""Offline stand-in for the aws and terraform commands in the bootstrap runbook.
+
+test_runbook.py links it as "aws" and "terraform". Object versions live in the
+JSON file named by FAKE_STORE. It opens no network connection and models only
+the documented behavior that the runbook relies on, not AWS itself.
+"""
+import json
+import os
+import sys
+
+METADATA = ".terraform/terraform.tfstate"
+
+
+def load(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def save(path, value):
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(value, file)
+
+
+def log(line):
+    with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as file:
+        file.write(line + "\n")
+
+
+def unsupported():
+    sys.exit("fake_cli: unsupported command: " + " ".join(sys.argv))
+
+
+def option(args, name):
+    return args[args.index(name) + 1] if name in args else None
+
+
+def put(key, body, marker=False):
+    store = load(os.environ["FAKE_STORE"])
+    for item in store:
+        if item["Key"] == key:
+            item["IsLatest"] = False
+    store.append({"Key": key, "VersionId": f"new{len(store)}", "IsLatest": True, "body": body, "marker": marker})
+    save(os.environ["FAKE_STORE"], store)
+
+
+def find(**wanted):
+    for item in load(os.environ["FAKE_STORE"]):
+        if not item["marker"] and all(item[name] == value for name, value in wanted.items()):
+            return item
+    sys.exit("fake_cli: no such object")
+
+
+def aws(args):
+    if args[0] != "s3api" or option(args, "--expected-bucket-owner") != os.environ["ACCOUNT_ID"]:
+        unsupported()
+    operation, key = args[1], option(args, "--key")
+    log(f"aws {operation} {key or option(args, '--prefix')}")
+    if operation == "list-object-versions":
+        if os.environ.get("FAKE_LIST_FAILS"):
+            sys.exit(254)
+        found = [item for item in load(os.environ["FAKE_STORE"]) if item["Key"].startswith(option(args, "--prefix"))]
+
+        def entries(marker):
+            fields = ("Key", "VersionId", "IsLatest")
+            return [{name: item[name] for name in fields} for item in found if item["marker"] is marker] or None
+
+        print(json.dumps({
+            "Versions": entries(False), "DeleteMarkers": entries(True),
+            "NextToken": os.environ.get("FAKE_NEXT_TOKEN"), "IsTruncated": None,
+        }))
+    elif operation == "get-object":
+        if os.environ.get("FAKE_GET_FAILS"):
+            sys.exit(254)
+        with open(args[-1], "w", encoding="utf-8") as file:
+            file.write(find(Key=key, VersionId=option(args, "--version-id"))["body"])
+    elif operation == "copy-object":
+        source, version = option(args, "--copy-source").split("/", 1)[1].split("?versionId=")
+        put(key, find(Key=source, VersionId=version)["body"])
+    else:
+        unsupported()
+
+
+def init(args):
+    log("terraform " + " ".join(args))
+    os.makedirs(".terraform", exist_ok=True)
+    if not any(item.startswith("-backend-config=") for item in args):
+        return
+    config = {"profile": None, "endpoints": {"s3": None}}
+    with open("backend.tfbackend", encoding="utf-8") as file:
+        for line in file:
+            name, value = line.split("=", 1)
+            config[name.strip()] = json.loads(value)
+    config["key"] = os.environ.get("FAKE_EFFECTIVE_KEY") or config["key"]
+    save(METADATA, {
+        "version": 3, "terraform_version": "1.17.3",
+        "backend": {"type": "s3", "hash": 1, "config": config},
+    })
+    if "-migrate-state" in args:
+        with open("terraform.tfstate", encoding="utf-8") as file:
+            put(config["key"], file.read())
+
+
+def terraform(args):
+    def state_key():
+        return load(METADATA)["backend"]["config"]["key"]
+
+    if args == ["workspace", "show"]:
+        print(os.environ.get("FAKE_WORKSPACE", "default"))
+    elif args[0] == "init":
+        init(args)
+    elif args == ["state", "pull"]:
+        if os.environ.get("FAKE_PULL_FAILS"):
+            sys.exit(1)
+        print(find(Key=state_key(), IsLatest=True)["body"])
+    elif args == ["state", "list"]:
+        print("aws_s3_bucket.terraform_state")
+    elif args[0] == "apply":
+        log("terraform apply " + args[-1])
+        put(state_key(), args[-1].removeprefix("revision="))
+        put(state_key() + ".tflock", "")
+        put(state_key() + ".tflock", "", marker=True)
+    elif args == ["output", "-raw", "revision"]:
+        print(os.environ.get("FAKE_OUTPUT") or find(Key=state_key(), IsLatest=True)["body"], end="")
+    elif args[0] == "plan":
+        log("terraform plan")
+        sys.exit(int(os.environ.get("FAKE_PLAN_EXIT", "0")))
+    else:
+        unsupported()
+
+
+{"aws": aws, "terraform": terraform}[os.path.basename(sys.argv[0])](sys.argv[1:])

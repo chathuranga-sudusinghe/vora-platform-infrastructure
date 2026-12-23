@@ -1,0 +1,15 @@
+# Trivy findings accepted by the Owner on 2026-12-23. Every entry needs Owner
+# approval, a path, a reason and an expiry date. CI fails again after the date.
+# The approval covers only the resources listed in .github/workflows/ci.yml, not
+# later resources or other projects. Reassess both before live AWS deployment.
+misconfigurations:
+  - id: AWS-0132
+    paths:
+      - infra/terraform/bootstrap/main.tf
+    expired_at: 2027-06-30
+    statement: ADR 0002 starts with S3-managed keys. Customer-managed keys follow when separate key control is justified.
+  - id: AWS-0089
+    paths:
+      - infra/terraform/bootstrap/main.tf
+    expired_at: 2027-06-30
+    statement: No log bucket exists yet. Audit logging is planned for the operations phase.
