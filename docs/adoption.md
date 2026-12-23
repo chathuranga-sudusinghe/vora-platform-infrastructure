@@ -53,7 +53,7 @@ Policy, configured controls and observed enforcement are recorded separately. Se
 | Claude Code in Claude Desktop, WSL2 (runtime 2.1.354) | Direct local implementation within approved scope, once verified | None specific to this project | Credential isolation not verified. Instruction loading not yet tested. | **Not yet verified.** Patch fallback, or edits the Owner explicitly directs to named files |
 | Subagents, browser, desktop control, connectors, hosted sessions | Not used | None verified | Not tested | **Restricted** |
 | Agent issue writes, Git writes, AWS access | Prohibited | None verified | Not tested | **Owner only** |
-| GitHub Actions | Offline CI only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | No run yet | **Implemented, not yet verified** |
+| GitHub Actions | Offline CI only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | [First runs passed](#issue-7-integrated-implementation), 2026-12-23. Merge blocking and repository settings not yet tested. | **Implemented, partly verified** |
 
 A path becomes verified when this record holds dated evidence, accepted by the Owner, that:
 
@@ -82,6 +82,8 @@ After an independent Codex review on the same date, the Owner authorized correct
 After a second Codex review, the Owner authorized corrections to both files in `tests/ci/`, the root README, the Terraform guide, and the architecture, adoption and reference records. The Owner also approved the [versions and releases](architecture.md#versions-and-releases) decisions.
 
 On the same date the Owner accepted [ADR 0005](decisions/0005-reuse-and-versioning.md) and authorized updates to it, the decision index and this record. The Owner also decided to keep the adopted central governance and its [review requirements](#review-policy), without a separate policy for this project.
+
+Later on 2026-12-23 the Owner widened Issue #7 to include all existing CI work, delivered in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8). This replaces the earlier plan to deliver the scans and runbook tests separately. The Owner then authorized corrections to the root README, `AGENTS.md`, ADR 0005, and the architecture, adoption and reference records. They include a stricter `AGENTS.md` rule: any use of the repository `tmp/` now needs explicit Owner approval.
 
 On every path, the Owner retains control of commits, pushes, pull requests, merges, release authorization, AWS deployment authorization and final acceptance. Written rules guide the agent and do not provide technical isolation.
 
@@ -138,7 +140,7 @@ The Owner confirmed the following settings on 2026-12-22. They are Owner-confirm
 
 ### Required status checks
 
-**Status: not configured.** The workflow exists, but GitHub offers a check for selection only after it has run in the repository during the past seven days.
+**Status: not reported as configured.** GitHub offers a check for selection only after it has run in the repository during the past seven days. The [first runs](#issue-7-integrated-implementation) took place on 2026-12-23.
 
 The Owner adds two rulesets, separate from the four above so that no bypass can waive the checks:
 
@@ -175,7 +177,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Ruleset enforcement is not verified, and no CI check is required yet | A misconfigured rule or failing change may go unnoticed | Merge the workflow, then complete the [required checks](#required-status-checks) and [enforcement tests](#enforcement-tests) |
 | Environment reviewers are unavailable for private repositories on the GitHub Free, Pro and Team plans | The deployment approval gate cannot be enforced yet | Complete the publication gate before enabling deployment |
 | The bootstrap stack has not been run in AWS. Issue #4 removed the retired account values from active Terraform files, and [offline checks](#issue-4-validation-evidence) passed locally on 2026-12-22. | Control behavior, account rejection, locking, state migration and recovery are unverified | Complete the owner cleanup of ignored local files, then verify in the [AWS bootstrap phase](architecture.md#implementation-phases) |
-| CI has not run on GitHub | Runner behavior, downloads and check names are unconfirmed | Review the first run and record it under [Issue #7](#issue-7-delivery-scope) |
+| The logs of the first GitHub runs have not been reviewed | The new provider download is implied by the passing jobs, not confirmed | Review the logs and record the result under [Issue #7](#issue-7-integrated-implementation) |
 | A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
 | Copies of the AWS provider from earlier validation remain in the ignored `tmp/` | About 1.6 GB in `tmp/issue-7/`, and more in `tmp/validation/` | The Owner decides on removal during the deferred storage audit |
 | The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | Reassess the [accepted findings](#accepted-scan-findings) before live AWS deployment, and by 2027-06-30 at the latest |
@@ -213,7 +215,8 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Final Codex review of the Issue #7 commit | Pending |
 | Independent human review of Issue #7 | Pending. [Required before merge](#review-policy). |
 | Owner acceptance of Issue #7 | Pending |
-| First GitHub Actions run, including a new provider download, both Terraform versions and the real quality gate | Pending |
+| First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](#issue-7-integrated-implementation). Log review: pending. |
+| GitHub Actions run on the final revision of pull request #8 | Pending |
 | Required status check and [enforcement tests](#enforcement-tests) | Pending |
 | Owner acceptance of Issue #6 | Pending |
 
@@ -293,7 +296,7 @@ The stand-ins follow documented behavior and are not AWS. Real listings, version
 
 The checks ran locally on 2026-12-22 and 2026-12-23 on uncommitted changes based on `711dec4aafd3c7b39f6c05e1270ce56ccb176c09`. **No GitHub Actions run has taken place.** Each tool matched the SHA-256 digest pinned in the workflow. The Terraform files still have the fingerprint recorded for [Issue #4](#issue-4-validation-evidence).
 
-This is historical evidence for the workflow with the digest below. [Issue #7](#issue-7-terraform-test-evidence) later changed the Terraform job and the quality gate, and records the [current digests](#issue-7-second-review-corrections). The other jobs did not change.
+This is historical evidence for the workflow with the digest below. [Issue #7](#issue-7-terraform-test-evidence) later changed the Terraform job and the quality gate, and records the [current digests](#issue-7-integrated-implementation). The other jobs did not change.
 
 | File | SHA-256 |
 | --- | --- |
@@ -468,9 +471,11 @@ The Terraform configuration, lock file and tests still have the [Issue #4](#issu
 
 ### Issue #7 delivery scope
 
-The Owner decided on 2026-12-23 that each child issue of Issue #6 has its own branch, review, commit and pull request. The Issue #7 commit therefore holds the formatting job, the Terraform job and the quality gate for these two. The runbook tests, workflow lint, secret scan and Terraform security scan follow with later child issues. The evidence above used the combined workflow with all six checks.
+This is historical evidence for an earlier, smaller candidate that was not committed. The [integrated implementation](#issue-7-integrated-implementation) replaced it.
 
-| File in the Issue #7 commit | SHA-256 |
+The Owner decided on 2026-12-23 that each child issue of Issue #6 has its own branch, review, commit and pull request. The planned Issue #7 commit therefore held the formatting job, the Terraform job and the quality gate for these two. The runbook tests, workflow lint, secret scan and Terraform security scan were to follow with later child issues. The evidence above used the combined workflow with all six checks.
+
+| File in the earlier candidate | SHA-256 |
 | --- | --- |
 | `.github/workflows/ci.yml` | `39ab4b0d575f4344a4219a9ec536880cde5415d1f526685435813972849a4b6a` |
 | `AGENTS.md` | `94217f07f55df264a96b671760f40f1a998e1eedf41a7745e071918d2d3175e3` |
@@ -486,7 +491,7 @@ These checks ran locally on the same date, before the second review corrections.
 | Provider source | Shared cache. Nothing was downloaded again, and the lock file did not change. |
 | Formatting, and actionlint with ShellCheck on both workflows | Passed |
 
-A new download with the corrected configuration and the first GitHub Actions run are still pending.
+A new download with the corrected configuration and the first GitHub Actions run were still pending at this stage.
 
 ### Issue #7 second review corrections
 
@@ -515,6 +520,40 @@ The second Codex review reported two findings. The corrections were checked loca
 The Git tests use small synthetic repositories in `tmp/`, written as plain files without a Git command, and synthetic user settings. The Owner's Git settings were not changed.
 
 **Limits:** the earlier [limits](#issue-7-review-corrections) still apply. A Terraform file that a personal Git exclusion covers is left out of a local run without a warning, although CI would check it once it is committed.
+
+### Issue #7 integrated implementation
+
+**This is the current implementation.** On 2026-12-23 the Owner widened Issue #7 to include all existing CI work. Commit `5f0284fe41f4652f5e7b9004c3907a682ee82353` in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8) therefore holds 15 files: the Terraform checks, runbook tests, workflow lint, secret scan, security scan, accepted findings and their documentation. It replaces the smaller candidate in the [previous delivery scope](#issue-7-delivery-scope).
+
+| File at `5f0284f` | SHA-256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `78926296612169cbfa5f744c6f434f893ff8d1ba714c59d0c0bbf2537a5a07b3` |
+| `.trivyignore.yaml` | `c8f3c629c7ed9ea1ac6d6a4c093fbd6cbc771d658b9597b83dda11ef03493b8e` |
+| `tests/ci/terraform_checks.py` | `315588db3e43c700ed91c500becfc1763344bd679d9762e2d0fe756c33b89496` |
+| `tests/ci/test_ci.py` | `c2f76d0ba8662c4b886f6eed346f6c689b652c6b3ae992b41eb33a1eafa7aa0c` |
+| `infra/terraform/bootstrap/tests/runbook/test_runbook.py` | `692c7e9d98d443098570ba2a8c45b8ca8554729659743d779bc3429f9e414e5b` |
+| `infra/terraform/bootstrap/tests/runbook/fake_cli.py` | `6078c6c2a92d26f7f77a3df4e8464f2d019e244ca4f650a034e30bf2c8fd648e` |
+
+The local evidence for these files is in the sections above. The first GitHub Actions runs took place on 2026-12-23 against `5f0284f`:
+
+| Check | [Pull request run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038) | [Branch push run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008) |
+| --- | --- | --- |
+| Terraform format | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779121) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429111406) |
+| Terraform 1.11.0 | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779522) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429111521) |
+| Terraform 1.17.3 | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779720) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429112339) |
+| Runbook tests | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779452) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429111369) |
+| Workflow lint | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779703) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429110787) |
+| Secret scan | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779633) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429111494) |
+| Terraform security scan | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158429779613) | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429111550) |
+| Quality gate | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287406038/job/158430291291) as `Quality gate` | [Passed](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51287207008/job/158429515325) as `Quality gate (push)` |
+
+GitHub reported success for the secret scan in the push run but still listed its status as in progress. The quality gate that depends on it passed.
+
+**Limits**
+
+- The results were read from the pull request's check list. The logs were not reviewed. CI uses no provider cache, so a passing Terraform job implies a new provider download, but the log should confirm it.
+- The runs show that the gate accepts success. Rejection of failed, cancelled and skipped jobs is shown only with synthetic results. The [enforcement tests](#enforcement-tests) cover real ones.
+- The results apply to `5f0284f` only. Later commits, including corrections to this record, need a new run.
 
 ### Accepted scan findings
 

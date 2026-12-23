@@ -19,7 +19,7 @@ Operational instructions and AI-use declaration for VORA Platform Infrastructure
 | --- | --- |
 | 0 | Read permitted source, documentation, read-only Git state and the issue tracker. Read public documentation for Owner-requested planning, review or approved work. |
 | 1 | Edit files within approved scope and run the offline checks below. |
-| 2 | Obtain approval naming the operation: installs, provider or module downloads, dependency or lockfile changes, deletion, writes outside scope or the repository root, direct API calls, other outbound access, and qualified issue writes. |
+| 2 | Obtain approval naming the operation: installs, provider or module downloads, dependency or lockfile changes, deletion, writes outside scope or the repository root, direct API calls, other outbound access, any use of the repository `tmp/`, and qualified issue writes. |
 | 3 | Never: Git state changes, other GitHub writes, workflow triggers, live control changes, exposing secrets, weakening protections, using real or project data, loading trained models, or running model training or evaluation. |
 
 - "Continue", "go ahead" or "looks good" does not approve a Tier 2 operation. Approval does not carry over to a retry, another operation or a wider scope. Do not ask again for unchanged approved scope.
@@ -29,7 +29,7 @@ Operational instructions and AI-use declaration for VORA Platform Infrastructure
 ## Execution paths
 
 - **Direct local implementation is the standard workflow.** For an approved task on a path the [adoption record](docs/adoption.md#execution-paths) lists as verified, edit project files directly within approved scope and run the eligible checks.
-- **Patches are the fallback.** When direct editing is restricted or a required safeguard is unverified, do not write project files. Prepare a patch in the ignored root `tmp/` for the Owner to review and apply.
+- **Patches are the fallback.** When direct editing is restricted or a required safeguard is unverified, do not write project files. With the approval that [temporary files](#temporary-files) need, prepare a patch in the ignored root `tmp/` for the Owner to review and apply.
 - An explicit Owner instruction to edit named files on an unverified path covers only that edit. It does not verify the path or relax any other rule.
 - The Owner retains control of commits, pushes, pull requests, merges, release authorization, AWS deployment authorization and final acceptance. Direct implementation grants none of these.
 - Do not use or test GitHub or AWS credentials that happen to be reachable.
@@ -60,11 +60,12 @@ Protected paths: `.git/`, `.claude/`, `.codex/`, `.agents/`, `.aws/`, hooks, cre
 
 ### Temporary files
 
-- Use only the repository-root `tmp/`, and only when an approved task needs it. Never use system `/tmp/`, tool-provided scratch directories, home directories or sibling repositories. A tool default does not override this rule.
+- Obtain explicit Owner approval before creating, reading, writing or deleting anything in the repository-root `tmp/`. The approval must name this use. Approval of the task alone is not enough.
+- Use no other place for temporary files. Never use system `/tmp/`, tool-provided scratch directories, home directories or sibling repositories. A tool default does not override this rule.
 - Before first use, confirm that `git check-ignore -v tmp/probe` reports the root `/tmp/` rule and that `tmp/` is not a symbolic link leading outside the root. If the rule is missing, stop and get approval to add it.
 - Any write outside the root needs Owner approval naming the exact destination.
 - Create only what the task needs, with a stated purpose and an end: removed by the script that created it, or reported at handoff. Copy only the files a check needs, never the whole repository. Keep credentials, state, plans, private data and backup copies out of `tmp/`.
-- Using `tmp/` grants no extra write or execution permission. A script may remove the temporary files it created in the same run. Any other deletion needs approval.
+- Using `tmp/` grants no extra write or execution permission. An approved script may remove the temporary files it created in the same run. Any other deletion needs its own approval.
 - Provide commit messages, pull request text and review prompts in chat, not in files.
 
 ### Permanent files and shared dependencies
@@ -82,6 +83,8 @@ python3 -I tests/ci/test_ci.py
 ```
 
 `python3 -I tests/ci/terraform_checks.py` runs `init`, `validate` and `test` on temporary copies of the Terraform source, lock, test and fixture files of every stack. New files that Git does not track yet are included, so they need no staging. Files that Git ignores are never copied. State, saved plans, variable files, backend settings or metadata, `.terraform/` contents and credentials stop the run if Git lists them. Its `init` contacts the Terraform Registry even when the provider is cached, so it needs Owner approval for the task.
+
+This script, `test_ci.py` and the [runbook tests](infra/terraform/bootstrap/tests/runbook/test_runbook.py) create and remove their own folders in `tmp/`. Approval to run one of them by name covers those folders and nothing else in `tmp/`.
 
 `terraform validate` and `terraform test` with mock providers are eligible only in a directory already initialized with Owner approval, without a live backend or credentials.
 

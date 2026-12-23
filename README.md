@@ -9,7 +9,7 @@ VORA Platform Infrastructure is the shared AWS and Terraform foundation for curr
 
 > **No AWS resources are deployed from this repository.** The Terraform bootstrap is implemented as code and tested with a mock provider. It has not been run against AWS.
 >
-> The CI workflow is implemented and its checks passed locally. It has not run on GitHub yet.
+> The CI workflow passed on GitHub for [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8).
 
 ## Contents
 
@@ -101,7 +101,7 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 | State encryption, versioning, public access blocks and TLS-only access | Implemented as code |
 | Protection against destroying the state bucket through Terraform | Implemented as code. AWS permissions are not yet restricted. |
 | Checks that credentials belong to the approved AWS account | Implemented as code |
-| Read-only CI without AWS credentials, with pinned actions and tools | Implemented as code. Not yet run on GitHub. |
+| Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/adoption.md#issue-7-integrated-implementation) for the first pull request. |
 | GitHub OIDC, temporary credentials and least-privilege roles | Planned |
 | Secrets Manager with access separated by project | Planned |
 | Human approval of the exact deployment plan | Planned |
@@ -124,9 +124,11 @@ CloudTrail audit logs, alerts, scheduled drift detection and budgets are planned
 
 The [mock-provider tests](infra/terraform/bootstrap/tests/bootstrap.tftest.hcl) need no AWS credentials. They check the bucket controls, names, state keys and backend settings, and confirm that invalid inputs and the wrong account are rejected. They pass on Terraform 1.11.0, the minimum version, and 1.17.3.
 
+The [CI regression tests](tests/ci/test_ci.py) check the Terraform test rules and the quality gate with synthetic input.
+
 The [runbook tests](infra/terraform/bootstrap/tests/runbook/test_runbook.py) run the commands of the bootstrap guide with synthetic state and stand-ins for `aws` and `terraform`.
 
-These tests check the configuration and the procedure. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/adoption.md#issue-6-ci-evidence). Run the checks with the commands in [local setup](#local-setup).
+These tests check the configuration and the procedure. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/adoption.md#issue-7-integrated-implementation). Run the checks with the commands in [local setup](#local-setup).
 
 ## Technology stack and repository layout
 
@@ -142,13 +144,16 @@ These tests check the configuration and the procedure. They do not prove how AWS
 | Path | Purpose |
 | --- | --- |
 | [`.github/workflows/`](.github/workflows/ci.yml) | CI workflow |
-| [`infra/terraform/bootstrap/`](infra/terraform/bootstrap/README.md) | State storage stack and tests |
+| [`infra/terraform/`](infra/terraform/README.md) | Terraform guide, test rules and local validation |
+| [`infra/terraform/bootstrap/`](infra/terraform/bootstrap/README.md) | State storage stack, mock-provider tests and [runbook tests](infra/terraform/bootstrap/tests/runbook/test_runbook.py) |
+| [`tests/ci/`](tests/ci/terraform_checks.py) | Terraform checks used by CI and locally, and their [regression tests](tests/ci/test_ci.py) |
 | [`docs/`](docs/architecture.md) | Architecture, security, decisions, roadmap and references |
+| [`.trivyignore.yaml`](.trivyignore.yaml) | [Accepted scan findings](docs/adoption.md#accepted-scan-findings) with an expiry date |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI-assisted work |
 
 ## Local setup
 
-Install Git and a [supported Terraform version](infra/terraform/bootstrap/versions.tf). Use a fresh clone, so that no earlier state or backend settings are present. From the repository root, check the formatting:
+Install Git and a [supported Terraform version](infra/terraform/bootstrap/versions.tf). The other checks need more [development tools](docs/references.md#local-development-tools). Use a fresh clone, so that no earlier state or backend settings are present. From the repository root, check the formatting:
 
 ```bash
 terraform fmt -check -recursive infra/terraform
@@ -168,7 +173,7 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 ## Current limitations
 
 - The bootstrap has not been run in AWS. Migration, locking and restore steps are documented but untested.
-- The CI workflow has not run on GitHub, and no status check is required for merging yet.
+- The CI workflow has passed on GitHub, but blocking a merge when a check fails is not yet verified.
 - Two security scan findings are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
 - No OIDC provider, IAM roles or deployment pipeline exist yet.
 - State uses S3-managed encryption keys. Customer-managed keys are not configured.

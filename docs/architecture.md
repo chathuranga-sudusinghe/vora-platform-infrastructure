@@ -76,7 +76,7 @@ A failed deployment stops and raises an alert. Recovery uses a reviewed patch re
 
 ### Continuous integration
 
-**Status:** implemented and checked locally. No GitHub run has taken place.
+**Status:** implemented. All checks passed locally and on GitHub for the first pull request. See the [evidence](adoption.md#issue-7-integrated-implementation). Merge blocking is not yet verified.
 
 The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches and on pull requests to `dev` and `main`. A newer run for the same branch or pull request cancels the older one.
 

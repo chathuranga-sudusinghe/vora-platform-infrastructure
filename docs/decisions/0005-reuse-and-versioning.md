@@ -31,7 +31,7 @@ The earlier design prohibited module references between repositories. That avoid
 | Capability | Status |
 | --- | --- |
 | Stack inputs and separate state keys | Implemented in the bootstrap stack. Not deployed. |
-| Compatibility testing of this repository | Implemented in CI and passed locally. Not yet run on GitHub. |
+| Compatibility testing of this repository | Implemented in CI. Passed locally and [on GitHub](../adoption.md#issue-7-integrated-implementation) with Terraform 1.11.0 and 1.17.3. |
 | Separate project permissions and approvals | Planned with the identity and delivery phases |
 | Shared modules | Not implemented. None is needed yet. |
 | Reusable workflows with inputs (`workflow_call`) | Future enhancement. Not implemented. |

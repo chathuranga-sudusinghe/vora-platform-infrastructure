@@ -162,6 +162,26 @@ Observed as the latest stable releases on 2026-12-22, except Terraform 1.11.0, w
 
 GitHub Actions and tool versions have no automatic updates. Check for new releases, and update the version and digest together, in a reviewed change. CI downloads these tools, and the repository does not distribute them.
 
+### Local development tools
+
+These versions were verified on the Owner's computer and recorded in [Issue #6](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/6). On 2026-12-23 the installed versions were checked again, except the AWS CLI and Python 3.15.2. They describe one working environment. They are not minimum versions, and other projects can use their own.
+
+| Tool | Verified version | Used for | Check the version |
+| --- | --- | --- | --- |
+| [Terraform](https://developer.hashicorp.com/terraform/install) | 1.17.3 | Formatting, validation and mock tests | `terraform version` |
+| [Git](https://git-scm.com/) | 2.43.0 | Version control and finding Terraform files | `git --version` |
+| [GitHub CLI](https://cli.github.com/) | 2.45.0 | Issues, pull requests and check results | `gh --version` |
+| [AWS CLI](https://docs.aws.amazon.com/cli/) | 2.35.23 | Owner-run bootstrap only. The offline checks do not need it. | `aws --version` |
+| [Python](https://www.python.org/) | 3.12.3 and 3.15.2 | CI scripts, regression tests and runbook tests. No extra packages. | `python3 --version` |
+| [Trivy](https://github.com/aquasecurity/trivy) | 0.77.0 | Terraform security scan | `trivy --version` |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Secret scan | `gitleaks version` |
+| [actionlint](https://github.com/rhysd/actionlint) | 1.7.12 | Workflow lint | `actionlint -version` |
+| [ShellCheck](https://github.com/koalaman/shellcheck) | 0.12.0 | Shell scripts inside workflows | `shellcheck --version` |
+
+- **Install:** use an official package repository or a verified official release. For a downloaded file, compare its checksum with the one the publisher provides.
+- **Upgrade:** change one tool at a time, check its version, and run the [local checks](../infra/terraform/README.md#checks) again. If CI uses the tool, update its version and digest in the workflow in the same reviewed change.
+- **Terraform 1.11.0:** CI tests this minimum version. A local copy is needed only to repeat that test.
+
 ## Roadmap sources
 
 Consulted for direction only. Review the relevant sections when a release is approved.
