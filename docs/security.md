@@ -76,7 +76,7 @@ Alerts cover pipeline failures, root sign-in, privileged role use, and changes t
 
 ## Publication gate
 
-The repository stays private until each item has recorded evidence. The full procedure is the [central public-release gate](https://github.com/chathuranga-sudusinghe/.github/blob/41ac62fe7359991391c0762fc62d3fc160713f85/docs/repository-setup-checklist.md#in-place-public-release-readiness).
+The repository has been public since 2026-12-24, by decision of the Owner. The [adoption record](adoption.md#publication-readiness) holds the evidence and status of each item. If the repository is made private again, complete this gate before the next change to public. The full procedure is the [central public-release gate](https://github.com/chathuranga-sudusinghe/.github/blob/41ac62fe7359991391c0762fc62d3fc160713f85/docs/repository-setup-checklist.md#in-place-public-release-readiness).
 
 - [ ] **Scope:** branches, tags, commits, pull requests, issues, releases and workflow records are listed.
 - [ ] **Secrets:** an approved scanner has checked the full Git history and findings are resolved.
