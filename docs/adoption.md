@@ -136,25 +136,25 @@ The Owner reported four active rulesets on 2026-12-22. The descriptions show the
 
 The central template requires no native approvals, so GitHub may allow a merge without one. Independent human review remains mandatory under the [review policy](#review-policy).
 
-The Owner confirmed the following settings on 2026-12-22. They are Owner-confirmed configuration, not verified enforcement.
+The Owner confirmed the following settings on 2026-12-22. They are Owner-confirmed configuration, not verified enforcement. A readback confirms the saved setting, not its effect.
 
 | GitHub Actions setting | Owner-confirmed configuration | Enforcement verified |
 | --- | --- | --- |
-| Actions and reusable workflows | Allowed | Pending |
-| Full-length commit SHA pinning for actions | Required | Pending |
-| Default workflow token permissions | Read-only | Pending |
-| Pull request creation and approval by Actions | Disabled | Pending |
-| Fork pull request workflows | Disabled for now | Pending |
-| Access from the Owner's other eligible repositories | Allowed | Pending |
+| Actions and reusable workflows | Allowed | Readback matched, 2026-12-24 |
+| Full-length commit SHA pinning for actions | Required | Readback matched, 2026-12-24 |
+| Default workflow token permissions | Read-only | Readback matched, 2026-12-24 |
+| Pull request creation and approval by Actions | Disabled | Readback matched, 2026-12-24 |
+| Fork pull request workflows | Disabled for now | This setting applies only to private repositories. While public, first-time contributors need approval to run workflows, read 2026-12-24. |
+| Access from the Owner's other eligible repositories | Allowed | Applies only to private repositories |
 
 | Advanced Security setting | Owner-confirmed configuration | Operation verified |
 | --- | --- | --- |
-| Dependency graph | Enabled | Pending |
-| Automatic dependency submission | Enabled, standard GitHub runner | Pending |
-| Dependabot alerts and malware alerts | Enabled | Pending |
-| Dependabot security updates and grouped security updates | Enabled | Pending |
+| Dependency graph | Enabled | On, 2026-12-24 |
+| Automatic dependency submission | Enabled, standard GitHub runner | On, 2026-12-24 |
+| Dependabot alerts and malware alerts | Enabled | On, no open Dependabot alerts, 2026-12-24 |
+| Dependabot security updates and grouped security updates | Enabled | On, 2026-12-24 |
 | Dependabot version updates | Not configured | Not applicable |
-| Secret scanning, push protection and private vulnerability reporting | Pending publication | Pending publication |
+| Secret scanning, push protection and private vulnerability reporting | Enabled after publication | On, read 2026-12-24 |
 
 ### Required status checks
 
@@ -242,7 +242,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
 | Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
 | Repository ruleset readback | Passed, 2026-12-24. See the [results](#enforcement-results). |
-| Actions and Advanced Security readback and enforcement tests | Pending |
+| Actions and Advanced Security readback and enforcement tests | Readback passed, 2026-12-24. See the [settings](#repository-controls). Enforcement tests: pending. |
 | Issue #6 CI checks, run locally | Passed, 2026-12-22 and 2026-12-23. See the [evidence](#issue-6-ci-evidence). |
 | Issue #7 Terraform test and quality gate checks, run locally | Passed, 2026-12-23. See the [first evidence](#issue-7-terraform-test-evidence), the [permanent tests](#issue-7-permanent-tests-and-provider-cache), the [review corrections](#issue-7-review-corrections) and the [second review corrections](#issue-7-second-review-corrections). |
 | Owner acceptance of [ADR 0005](decisions/0005-reuse-and-versioning.md) | Accepted, 2026-12-23. Its unimplemented parts are listed there. |
@@ -255,7 +255,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](#issue-7-integrated-implementation). Log review: pending. |
 | GitHub Actions run on the final revision of pull request #8 | Passed, 2026-12-23, on `d012093`. See the [merge record](#issue-7-merge-and-reviews). |
 | Required status check and [enforcement tests](#enforcement-tests) | Passed, 2026-12-24, for every documented test. See the [results and their limits](#enforcement-results). |
-| Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Review of the corrected revision: pending. |
+| Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Changes requested again, 2026-12-24, on `242c887`: verify the security settings, state ownership explicitly and correct the publication status. See [publication readiness](#publication-readiness). Approval: pending. |
 | Owner acceptance of Issue #6 | Pending |
 
 ### Issue #4 validation evidence
@@ -613,19 +613,19 @@ The follow-ups were to verify enforcement of the quality gate, resolve the [acce
 
 ### Publication readiness
 
-This records the evidence for each item of the [publication gate](security.md#publication-gate), checked on 2026-12-24 at `c899da9`. **Status: made public by the Owner, 2026-12-24.** The checks below found nothing that prevents publication. Items marked pending were not complete at that time.
+**Status: public since 2026-12-24, by decision of the Owner.** The table records the evidence for each item of the [publication gate](security.md#publication-gate), checked on 2026-12-24. The scans found no secrets.
 
 | Gate item | Evidence | Status |
 | --- | --- | --- |
-| Scope | Three branches, no tags, 8 commits, pull requests #1, #3, #5 and #8 to #11, and Issues #2, #4, #6 and #7. Releases and workflow records are not yet listed. | Partly complete |
-| Secrets | Gitleaks 8.30.1 with default rules found no leaks in the history of all local branches, in the 9 commits listed in the pull requests, or in the text of issues, pull requests, comments and reviews. Workflow logs are not yet scanned. | Partly complete |
-| Confidentiality | No state, saved plan, variable or key file was ever committed. Commit metadata contains only GitHub `noreply` addresses. The retired AWS account number and state bucket name are absent from current files but remain in early history and in pull requests #3 and #5. History is not rewritten. | Accepted by the Owner, 2026-12-24. The Owner confirmed that the retired AWS account is deactivated and deleted, that its settings are no longer used, and that this project will not use them again. The Owner sees no effect on future projects. |
-| Rights and license | Apache License 2.0 and `NOTICE` are present | Approved by the Owner, 2026-12-24 |
-| Controls | [Rulesets verified](#enforcement-results) within their recorded limits | Pending: Actions settings, workflow permissions and reporting route |
-| Review | None yet for this disclosure scope | Pending |
-| Decision | The Owner decided to make the repository public, 2026-12-24 | Complete, except the GitHub Archive Program choice: pending |
+| Scope | At `c899da9`: three branches, no tags, 8 commits, pull requests #1, #3, #5 and #8 to #11, and Issues #2, #4, #6 and #7. There are 12 workflow runs, and no releases, workflow artifacts, deployments or Pages site. | Listed, 2026-12-24 |
+| Secrets | Gitleaks 8.30.1 with default rules found no leaks in the history of all local branches, in the 9 commits listed in the pull requests, or in the text of issues, pull requests, comments and reviews. It also found none in the logs of all 94 jobs that ran in the 12 workflow runs. | Passed, 2026-12-24 |
+| Confidentiality | No state, saved plan, variable or key file was ever committed. Commit metadata contains only GitHub `noreply` addresses. The retired AWS account number and state bucket name are absent from current files but remain in early history and in pull requests #3 and #5. History is not rewritten. | Accepted by the Owner, 2026-12-24. The retired AWS account is deactivated and deleted, as confirmed by the Owner. Its settings are not used now and will not be used again, so publication does not affect future projects. |
+| Rights and license | Apache License 2.0 and `NOTICE` are present. The Owner confirms ownership of the code and documentation in this repository, or the right to publish them under the Apache License 2.0, including parts prepared with AI assistance. | Confirmed by the Owner, 2026-12-24 |
+| Controls | [Rulesets verified](#enforcement-results) within their recorded limits, and the [settings readback](#repository-controls) | Active, 2026-12-24, including secret scanning, push protection and private vulnerability reporting |
+| Review | Part of the independent review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | In progress |
+| Decision | The Owner approved and made the change to public, 2026-12-24. The GitHub Archive Program choice remains open. | Approved by the Owner, 2026-12-24 |
 
-The scans cannot show commits that were replaced on a branch before its pull request was merged or closed. Still to confirm after the change to public: the rulesets, secret scanning, push protection, dependency alerts and private vulnerability reporting.
+The scans cannot show commits that were replaced on a branch before its pull request was merged or closed. After the change to public, a readback on 2026-12-24 showed all six rulesets, dependency alerts, secret scanning, push protection and private vulnerability reporting active. Blocking a merge to `main` on a failing check is not verified until the first release pull request.
 
 ### Accepted scan findings
 
