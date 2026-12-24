@@ -13,7 +13,7 @@ output "terraform_state_bucket_arn" {
 
 output "terraform_state_region" {
   description = "Region of the shared VORA Terraform state bucket."
-  value       = var.aws_region
+  value = var.aws_region
 }
 
 output "bootstrap_state_migration_key" {
