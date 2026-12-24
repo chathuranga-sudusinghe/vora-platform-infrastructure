@@ -81,7 +81,7 @@ A release adds a merge commit to `main`, and a hotfix adds its own commit. Neith
 1. After every release or hotfix, the Owner opens a pull request from `main` to `dev`.
 2. `Quality gate` must pass on the result of merging it with the current `dev`. If `dev` moves, close and reopen the pull request to start a new run.
 3. The Owner merges it with a **merge commit**. A squash merge or cherry-pick copies the changes but not the history, so `dev` would still be behind `main`.
-4. `git log --oneline origin/dev..origin/main` must then show nothing.
+4. Run `git fetch origin`, then `git log --oneline origin/dev..origin/main`. The second command must show nothing. Without the fetch, the result can come from outdated local references.
 
 Complete this before the next release pull request, because `main` accepts only an up-to-date branch. The `dev` ruleset does not require one, for the [reason in the adoption record](adoption.md#required-status-checks). Do not use GitHub's option to update the branch on a sync pull request, because its source branch is `main`.
 

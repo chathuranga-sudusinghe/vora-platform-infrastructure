@@ -217,7 +217,6 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Copies of the AWS provider from earlier validation remain in the ignored `tmp/` | About 1.6 GB in `tmp/issue-7/`, and more in `tmp/validation/` | The Owner decides on removal during the deferred storage audit |
 | The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | Reassess the [accepted findings](#accepted-scan-findings) before live AWS deployment, and by 2027-06-30 at the latest |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
-| The publication rights review is pending. Issue #4 added the Apache License 2.0 and `NOTICE`. | Rights in the published material are not yet confirmed | Complete the [publication gate](security.md#publication-gate) |
 
 ## Deviations
 
@@ -225,7 +224,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | --- | --- | --- | --- |
 | 2026-12-22 | An agent prepared draft files outside the repository without the approval required by core §7.1. | No Git state changed. No credentials were included. | The Owner applied the resulting patch. Temporary files now use the ignored root `tmp/`. Disposition of the external copies remains with the Owner. |
 | 2026-12-23 | During Issue #6, an agent ran the Gitleaks file scan once on the whole working folder, so it also read ignored local files, including state from the retired account. | The scan ran locally, reported no findings and printed no file contents. Nothing was changed or sent. | Later scans used a copy of the tracked files. The [guide](../infra/terraform/README.md#checks) now says to scan a clean clone. |
-| 2026-12-23 | The Owner made the repository public for a short time to obtain a human review, before the [publication gate](security.md#publication-gate) was complete. The start and end times were not recorded. | Code, Git history, pull requests and workflow logs could be viewed or copied. A later [secret scan](#issue-7-merge-and-reviews) of the local history found no leaks. The repository had no forks on 2026-12-24. Other copies cannot be ruled out. | The repository is private again. Complete the publication gate before any later change to public. |
+| 2026-12-23 | The Owner made the repository public for a short time before the [publication gate](security.md#publication-gate) was complete. The start and end times were not recorded. | Code, Git history, pull requests and workflow logs could be viewed or copied. A later [secret scan](#issue-7-merge-and-reviews) of the local history found no leaks. The repository had no forks on 2026-12-24. Other copies cannot be ruled out. | The repository was made private again. The later publication is recorded under [publication readiness](#publication-readiness). |
 | 2026-12-23 | Pull request #8 was merged before the required independent human review. The approval of `rasiniyashodara` came about 13 minutes later. | Agent instructions, CI validation and adoption changes reached `dev` without the review that the [review policy](#review-policy) requires first. | The later review covered the same revision and reported no blocking issues. Later merges wait for the required review. |
 
 ## Verification and acceptance
@@ -256,6 +255,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](#issue-7-integrated-implementation). Log review: pending. |
 | GitHub Actions run on the final revision of pull request #8 | Passed, 2026-12-23, on `d012093`. See the [merge record](#issue-7-merge-and-reviews). |
 | Required status check and [enforcement tests](#enforcement-tests) | Passed, 2026-12-24, for every documented test. See the [results and their limits](#enforcement-results). |
+| Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Review of the corrected revision: pending. |
 | Owner acceptance of Issue #6 | Pending |
 
 ### Issue #4 validation evidence
@@ -610,6 +610,22 @@ GitHub reported success for the secret scan in the push run but still listed its
 The follow-ups were to verify enforcement of the quality gate, resolve the [accepted scan findings](#accepted-scan-findings) before they expire, validate AWS deployment and state recovery before production use, and consider tests for failures of external dependencies and the Terraform Registry. The [enforcement results](#enforcement-results) cover the first one. The others remain open.
 
 **Secret scan of the history:** after the merge, Gitleaks scanned the local Git history, 6 commits, and found no leaks. The original commits of older squash-merged pull requests were not part of that history and were not scanned, so this does not complete the [publication gate](security.md#publication-gate).
+
+### Publication readiness
+
+This records the evidence for each item of the [publication gate](security.md#publication-gate), checked on 2026-12-24 at `c899da9`. **Status: made public by the Owner, 2026-12-24.** The checks below found nothing that prevents publication. Items marked pending were not complete at that time.
+
+| Gate item | Evidence | Status |
+| --- | --- | --- |
+| Scope | Three branches, no tags, 8 commits, pull requests #1, #3, #5 and #8 to #11, and Issues #2, #4, #6 and #7. Releases and workflow records are not yet listed. | Partly complete |
+| Secrets | Gitleaks 8.30.1 with default rules found no leaks in the history of all local branches, in the 9 commits listed in the pull requests, or in the text of issues, pull requests, comments and reviews. Workflow logs are not yet scanned. | Partly complete |
+| Confidentiality | No state, saved plan, variable or key file was ever committed. Commit metadata contains only GitHub `noreply` addresses. The retired AWS account number and state bucket name are absent from current files but remain in early history and in pull requests #3 and #5. History is not rewritten. | Accepted by the Owner, 2026-12-24. The Owner confirmed that the retired AWS account is deactivated and deleted, that its settings are no longer used, and that this project will not use them again. The Owner sees no effect on future projects. |
+| Rights and license | Apache License 2.0 and `NOTICE` are present | Approved by the Owner, 2026-12-24 |
+| Controls | [Rulesets verified](#enforcement-results) within their recorded limits | Pending: Actions settings, workflow permissions and reporting route |
+| Review | None yet for this disclosure scope | Pending |
+| Decision | The Owner decided to make the repository public, 2026-12-24 | Complete, except the GitHub Archive Program choice: pending |
+
+The scans cannot show commits that were replaced on a branch before its pull request was merged or closed. Still to confirm after the change to public: the rulesets, secret scanning, push protection, dependency alerts and private vulnerability reporting.
 
 ### Accepted scan findings
 
