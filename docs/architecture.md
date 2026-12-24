@@ -74,9 +74,22 @@ flowchart LR
 
 A failed deployment stops and raises an alert. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically. See [ADR 0003](decisions/0003-release-delivery.md).
 
+### Synchronizing main into dev
+
+A release adds a merge commit to `main`, and a hotfix adds its own commit. Neither is in `dev` until `main` is merged back.
+
+1. After every release or hotfix, the Owner opens a pull request from `main` to `dev`.
+2. `Quality gate` must pass on the result of merging it with the current `dev`. If `dev` moves, close and reopen the pull request to start a new run.
+3. The Owner merges it with a **merge commit**. A squash merge or cherry-pick copies the changes but not the history, so `dev` would still be behind `main`.
+4. `git log --oneline origin/dev..origin/main` must then show nothing.
+
+Complete this before the next release pull request, because `main` accepts only an up-to-date branch. The `dev` ruleset does not require one, for the [reason in the adoption record](adoption.md#required-status-checks). Do not use GitHub's option to update the branch on a sync pull request, because its source branch is `main`.
+
+No release has taken place yet, so this procedure has not been used.
+
 ### Continuous integration
 
-**Status:** implemented. All checks passed locally and on GitHub for the first pull request. See the [evidence](adoption.md#issue-7-integrated-implementation). Merge blocking is not yet verified.
+**Status:** implemented. All checks passed locally and on GitHub for the first pull request. See the [evidence](adoption.md#issue-7-integrated-implementation). A failed or skipped check blocks merging to `dev`, as shown by the [enforcement results](adoption.md#enforcement-results). Blocking on `main` is not yet verified.
 
 The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches and on pull requests to `dev` and `main`. A newer run for the same branch or pull request cancels the older one.
 

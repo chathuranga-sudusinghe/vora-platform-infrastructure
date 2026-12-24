@@ -52,8 +52,9 @@ Policy, configured controls and observed enforcement are recorded separately. Se
 | --- | --- | --- | --- | --- |
 | Claude Code in Claude Desktop, WSL2 (runtime 2.1.354) | Direct local implementation within approved scope, once verified | None specific to this project | Credential isolation not verified. Instruction loading not yet tested. | **Not yet verified.** Patch fallback, or edits the Owner explicitly directs to named files |
 | Subagents, browser, desktop control, connectors, hosted sessions | Not used | None verified | Not tested | **Restricted** |
+| Codex GitHub app | Connected by the Owner for AI-assisted pull request review. It does not replace human review. | Not recorded | The review of pull request #9 failed on a usage limit, 2026-12-24. No completed review observed. | **Connected by the Owner** |
 | Agent issue writes, Git writes, AWS access | Prohibited | None verified | Not tested | **Owner only** |
-| GitHub Actions | Offline CI only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | [First runs passed](#issue-7-integrated-implementation), 2026-12-23. Merge blocking and repository settings not yet tested. | **Implemented, partly verified** |
+| GitHub Actions | Offline CI only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | [First runs passed](#issue-7-integrated-implementation), 2026-12-23. Merge blocking on `dev` [verified](#enforcement-results), 2026-12-24. Repository settings not yet tested. | **Implemented, partly verified** |
 
 A path becomes verified when this record holds dated evidence, accepted by the Owner, that:
 
@@ -85,6 +86,8 @@ On the same date the Owner accepted [ADR 0005](decisions/0005-reuse-and-versioni
 
 Later on 2026-12-23 the Owner widened Issue #7 to include all existing CI work, delivered in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8). This replaces the earlier plan to deliver the scans and runbook tests separately. The Owner then authorized corrections to the root README, `AGENTS.md`, ADR 0005, and the architecture, adoption and reference records. They include a stricter `AGENTS.md` rule: any use of the repository `tmp/` now needs explicit Owner approval.
 
+On 2026-12-23 the Owner authorized direct edits to this record and the architecture record for the remaining work of Issue #6. This authorization covers only those two files and does not verify the path.
+
 On every path, the Owner retains control of commits, pushes, pull requests, merges, release authorization, AWS deployment authorization and final acceptance. Written rules guide the agent and do not provide technical isolation.
 
 ## Review policy
@@ -103,18 +106,33 @@ On 2026-12-23 the Owner confirmed that the central policy at the pinned version 
 
 **Issue #7** changes agent instructions, CI validation and adoption decisions, so it needs independent human review before merge under either rule. The reviewer must be competent, have no part in the implementation, and be designated by the Owner. Record the reviewer, the exact revision and target, the outcome and how findings were resolved. Repeat the review after a material change. If no reviewer is available, the merge stays pending. The Codex review and the Owner's own acceptance do not meet this requirement.
 
+### Governance profiles
+
+**Status: documented, not active.** Issue #6 describes three profiles for different kinds of project. They change no rule here, and the central review policy above stays in force.
+
+| Profile | Suits | Review approach |
+| --- | --- | --- |
+| Solo | One maintainer | AI-assisted technical review, automated validation and Owner acceptance |
+| Team | Several engineers sharing the work | Human peer review, and independent human review at designated gates |
+| Enterprise | Organizational, contractual or regulatory requirements | Organizational approval, independent review, separation of duties and applicable compliance controls |
+
+- Every profile keeps the common security safeguards, required checks, branch and tag protection, and Owner authority over releases, deployment and acceptance.
+- AI-assisted review, automated validation, independent human review and Owner acceptance are separate kinds of evidence. One does not replace another.
+- This project has one maintainer, but the Solo profile does not apply to it. The [pinned central policy](https://github.com/chathuranga-sudusinghe/.github/blob/41ac62fe7359991391c0762fc62d3fc160713f85/docs/repository-security.md#risk-based-change-review) would still require independent human review for security, CI validation, adoption and release changes after activation.
+- Using a profile needs an approved central policy that allows it, a recorded Owner decision for this repository, and an update to this record.
+
 ## Repository controls
 
 **Configured** means a setting is reported or observed. **Verified** means its effect was tested in this repository. Configuration alone is not evidence of enforcement.
 
-The Owner reported four active rulesets on 2026-12-22. The descriptions show the intent of the matching [central templates](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85/.github/templates/rulesets). A readback of the saved rules, targets and bypass settings is pending.
+The Owner reported four active rulesets on 2026-12-22. The descriptions show the intent of the matching [central templates](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85/.github/templates/rulesets). On 2026-12-24 a readback confirmed that their saved targets, rules and bypass settings match the templates.
 
 | Ruleset | Template intent | Configured | Enforcement verified |
 | --- | --- | --- | --- |
-| `protected-branch-integrity` | On `dev` and `main`, require pull requests and resolved conversations, and block deletion and force pushes | Active, Owner-reported | Pending |
-| `owner-only-branch-updates` | Limit updates of `dev` and `main` to the repository administrator through pull requests | Active, Owner-reported | Pending |
-| `release-tag-protection` | Limit tag creation to the repository administrator | Active, Owner-reported | Pending |
-| `release-tag-integrity` | Block tag changes and deletion | Active, Owner-reported | Pending |
+| `protected-branch-integrity` | On `dev` and `main`, require pull requests and resolved conversations, and block deletion and force pushes | Active, readback matched | Pull request requirement [verified](#enforcement-results), 2026-12-24. Resolved conversations, deletion and force pushes: pending. |
+| `owner-only-branch-updates` | Limit updates of `dev` and `main` to the repository administrator through pull requests | Active, readback matched | Direct pushes by the Owner are [blocked](#enforcement-results), 2026-12-24. Other people: pending. |
+| `release-tag-protection` | Limit tag creation to the repository administrator | Active, readback matched | Creation by the Owner works in an [isolated repository](#enforcement-results), 2026-12-24. Blocking of other people: pending. |
+| `release-tag-integrity` | Block tag changes and deletion | Active, readback matched | [Verified](#enforcement-results) in an isolated repository, 2026-12-24 |
 
 The central template requires no native approvals, so GitHub may allow a merge without one. Independent human review remains mandatory under the [review policy](#review-policy).
 
@@ -140,9 +158,9 @@ The Owner confirmed the following settings on 2026-12-22. They are Owner-confirm
 
 ### Required status checks
 
-**Status: not reported as configured.** GitHub offers a check for selection only after it has run in the repository during the past seven days. The [first runs](#issue-7-integrated-implementation) took place on 2026-12-23.
+**Status: active since 2026-12-24.** Merge blocking is [verified](#enforcement-results) on `dev` and pending on `main`. GitHub offers a check for selection only after it has run in the repository during the past seven days. The [first runs](#issue-7-integrated-implementation) took place on 2026-12-23.
 
-The Owner adds two rulesets, separate from the four above so that no bypass can waive the checks:
+Two rulesets hold this rule, separate from the four above so that no bypass can waive the checks:
 
 | Setting | Ruleset for `main` | Ruleset for `dev` |
 | --- | --- | --- |
@@ -153,7 +171,7 @@ The Owner adds two rulesets, separate from the four above so that no bypass can 
 
 The `dev` ruleset does not require an up-to-date branch because that would block a sync pull request from `main` after a hotfix. If `dev` moves after the last run, the Owner starts a new run before merging: update an issue branch from `dev`, or close and reopen a sync pull request. Re-running the old run is not enough, because GitHub reuses its original commit. Do the same after changing the base branch of a pull request.
 
-GitHub enforces rulesets in a private personal repository only on a paid plan such as Pro. Confirm the plan during the readback, and check enforcement again after publication.
+GitHub enforces rulesets in a private personal repository only on a paid plan such as Pro. The `dev` tests ran while this repository was private. Check enforcement again after publication.
 
 ### Enforcement tests
 
@@ -170,11 +188,28 @@ The Owner runs these after the workflow has run and the rulesets are active. Rec
 
 If a direct push is accepted, stop, record it and correct the ruleset. The tag test needs an isolated repository because the rules would keep a test tag here permanently. Blocking of other people can be tested only with a second account. Until then it rests on the readback, and the Owner being the only person with write access.
 
+#### Enforcement results
+
+| Test | Date | Result |
+| --- | --- | --- |
+| Readback | 2026-12-24 | **Passed.** Six rulesets are active. The first four match the central templates, and `required-checks-dev` and `required-checks-main` match the [settings above](#required-status-checks). The Owner is the only collaborator. |
+| Failing check blocks a merge | 2026-12-24 | **Passed** on `dev`, in [pull request #9](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/9) at `6c79e79`. [`Terraform format`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51481791419/job/159095905128) and [`Quality gate`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51481791419/job/159096219062) failed and the other checks passed. GitHub blocked the merge for the Owner and offered no bypass. |
+| Skipped check blocks a merge | 2026-12-24 | **Passed** on `dev`, in [pull request #10](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/10) at `4d99200`. [`Runbook tests`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51484374531/job/159104502753) was skipped, [`Quality gate`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51484374531/job/159104826160) failed and the other checks passed. GitHub blocked the merge. |
+| Direct update of `dev` is blocked | 2026-12-24 | **Passed.** GitHub rejected the Owner's push of an empty commit with `GH013`, naming three rules: restricted updates, the required pull request and the required `Quality gate` check. |
+| Direct update of `main` is blocked | 2026-12-24 | **Passed.** GitHub rejected the push with `GH013` for the same three rules. |
+| Release tags are protected | 2026-12-24 | **Passed** in an isolated private repository with copies of both tag rulesets. The Owner created `v0.0.1`. GitHub then rejected moving it to another commit and deleting it, with `Repository rule violations found`. |
+
+- Pull request #9 was opened before `required-checks-dev` existed. Until then only `owner-only-branch-updates` blocked it, which an administrator can bypass on a pull request. The result above was recorded after the required check became active.
+- The skipped check test used `if: github.event_name == 'workflow_dispatch'`, which is never true in this workflow, instead of `if: false`.
+- The direct push tests created the empty commit with `git commit-tree` instead of on a test branch, so no branch was needed. The rejected commits were `a73697d` for `dev` and `57ba4fb` for `main`.
+- Both merge tests targeted `dev`. A failing check on a pull request to `main` has not been tested.
+- No test used a second account, so blocking of other people has not been tested.
+
 ## Known gaps
 
 | Gap | Effect | Resolution |
 | --- | --- | --- |
-| Ruleset enforcement is not verified, and no CI check is required yet | A misconfigured rule or failing change may go unnoticed | Merge the workflow, then complete the [required checks](#required-status-checks) and [enforcement tests](#enforcement-tests) |
+| Blocking a merge to `main` when a check fails, and blocking of other people, are not verified | A misconfigured rule may go unnoticed | Confirm the check on `main` with the first release pull request. Test other people only when a second account is available. |
 | Environment reviewers are unavailable for private repositories on the GitHub Free, Pro and Team plans | The deployment approval gate cannot be enforced yet | Complete the publication gate before enabling deployment |
 | The bootstrap stack has not been run in AWS. Issue #4 removed the retired account values from active Terraform files, and [offline checks](#issue-4-validation-evidence) passed locally on 2026-12-22. | Control behavior, account rejection, locking, state migration and recovery are unverified | Complete the owner cleanup of ignored local files, then verify in the [AWS bootstrap phase](architecture.md#implementation-phases) |
 | The logs of the first GitHub runs have not been reviewed | The new provider download is implied by the passing jobs, not confirmed | Review the logs and record the result under [Issue #7](#issue-7-integrated-implementation) |
@@ -190,6 +225,8 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | --- | --- | --- | --- |
 | 2026-12-22 | An agent prepared draft files outside the repository without the approval required by core §7.1. | No Git state changed. No credentials were included. | The Owner applied the resulting patch. Temporary files now use the ignored root `tmp/`. Disposition of the external copies remains with the Owner. |
 | 2026-12-23 | During Issue #6, an agent ran the Gitleaks file scan once on the whole working folder, so it also read ignored local files, including state from the retired account. | The scan ran locally, reported no findings and printed no file contents. Nothing was changed or sent. | Later scans used a copy of the tracked files. The [guide](../infra/terraform/README.md#checks) now says to scan a clean clone. |
+| 2026-12-23 | The Owner made the repository public for a short time to obtain a human review, before the [publication gate](security.md#publication-gate) was complete. The start and end times were not recorded. | Code, Git history, pull requests and workflow logs could be viewed or copied. A later [secret scan](#issue-7-merge-and-reviews) of the local history found no leaks. The repository had no forks on 2026-12-24. Other copies cannot be ruled out. | The repository is private again. Complete the publication gate before any later change to public. |
+| 2026-12-23 | Pull request #8 was merged before the required independent human review. The approval of `rasiniyashodara` came about 13 minutes later. | Agent instructions, CI validation and adoption changes reached `dev` without the review that the [review policy](#review-policy) requires first. | The later review covered the same revision and reported no blocking issues. Later merges wait for the required review. |
 
 ## Verification and acceptance
 
@@ -205,7 +242,8 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Independent human review of the exact revision | Pending. Record the reviewer, revision, findings and disposition. |
 | Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
 | Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
-| Repository ruleset, Actions and Advanced Security readback and enforcement tests | Pending |
+| Repository ruleset readback | Passed, 2026-12-24. See the [results](#enforcement-results). |
+| Actions and Advanced Security readback and enforcement tests | Pending |
 | Issue #6 CI checks, run locally | Passed, 2026-12-22 and 2026-12-23. See the [evidence](#issue-6-ci-evidence). |
 | Issue #7 Terraform test and quality gate checks, run locally | Passed, 2026-12-23. See the [first evidence](#issue-7-terraform-test-evidence), the [permanent tests](#issue-7-permanent-tests-and-provider-cache), the [review corrections](#issue-7-review-corrections) and the [second review corrections](#issue-7-second-review-corrections). |
 | Owner acceptance of [ADR 0005](decisions/0005-reuse-and-versioning.md) | Accepted, 2026-12-23. Its unimplemented parts are listed there. |
@@ -213,11 +251,11 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Codex technical review of Issue #7 | First review, 2026-12-23: changes required, four findings. [Corrected](#issue-7-review-corrections). |
 | Second Codex review of Issue #7 | Reported by the Owner, 2026-12-23: changes required, two findings. [Corrected](#issue-7-second-review-corrections). |
 | Final Codex review of the Issue #7 commit | Pending |
-| Independent human review of Issue #7 | Pending. [Required before merge](#review-policy). |
+| Independent human review of Issue #7 | Approved after the merge, 2026-12-23, which is a [deviation](#deviations). The Owner confirmed on 2026-12-24 that `rasiniyashodara` is an independent, competent and designated reviewer. See the [reviews](#issue-7-merge-and-reviews). |
 | Owner acceptance of Issue #7 | Pending |
 | First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](#issue-7-integrated-implementation). Log review: pending. |
-| GitHub Actions run on the final revision of pull request #8 | Pending |
-| Required status check and [enforcement tests](#enforcement-tests) | Pending |
+| GitHub Actions run on the final revision of pull request #8 | Passed, 2026-12-23, on `d012093`. See the [merge record](#issue-7-merge-and-reviews). |
+| Required status check and [enforcement tests](#enforcement-tests) | Passed, 2026-12-24, for every documented test. See the [results and their limits](#enforcement-results). |
 | Owner acceptance of Issue #6 | Pending |
 
 ### Issue #4 validation evidence
@@ -554,6 +592,24 @@ GitHub reported success for the secret scan in the push run but still listed its
 - The results were read from the pull request's check list. The logs were not reviewed. CI uses no provider cache, so a passing Terraform job implies a new provider download, but the log should confirm it.
 - The runs show that the gate accepts success. Rejection of failed, cancelled and skipped jobs is shown only with synthetic results. The [enforcement tests](#enforcement-tests) cover real ones.
 - The results apply to `5f0284f` only. Later commits, including corrections to this record, need a new run.
+
+### Issue #7 merge and reviews
+
+| Item | Record |
+| --- | --- |
+| Final revision | `d0120935e08feb27becf39f64d3787b678453155` in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8) |
+| GitHub checks | All passed on that revision, 2026-12-23, in the [pull request run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51302327644) and the [branch push run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/51302322177) |
+| Merge | Squash merged into `dev` by the Owner as `50cf46894dba664b18bdee9c27c2beeda7e17e4e`, 2026-12-23, 10:07 UTC. The merged files are identical to the final revision. |
+| Issue #7 | Closed, 2026-12-23, 10:21 UTC |
+
+| Review of `d012093` | Time on 2026-12-23 | Outcome |
+| --- | --- | --- |
+| `vora-admin` | 10:04 UTC, before the merge | Approved. This account is the author of both commits, so the approval does not count as independent review. |
+| `rasiniyashodara` | 10:20 UTC, after the merge | Approved with follow-ups and no blocking issues. The Owner confirmed on 2026-12-24 that this reviewer had no part in the implementation, is competent and was designated by the Owner. |
+
+The follow-ups were to verify enforcement of the quality gate, resolve the [accepted scan findings](#accepted-scan-findings) before they expire, validate AWS deployment and state recovery before production use, and consider tests for failures of external dependencies and the Terraform Registry. The [enforcement results](#enforcement-results) cover the first one. The others remain open.
+
+**Secret scan of the history:** after the merge, Gitleaks scanned the local Git history, 6 commits, and found no leaks. The original commits of older squash-merged pull requests were not part of that history and were not scanned, so this does not complete the [publication gate](security.md#publication-gate).
 
 ### Accepted scan findings
 
