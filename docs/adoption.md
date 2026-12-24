@@ -210,7 +210,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Gap | Effect | Resolution |
 | --- | --- | --- |
 | Blocking a merge to `main` when a check fails, and blocking of other people, are not verified | A misconfigured rule may go unnoticed | Confirm the check on `main` with the first release pull request. Test other people only when a second account is available. |
-| Environment reviewers are unavailable for private repositories on the GitHub Free, Pro and Team plans | The deployment approval gate cannot be enforced yet | Complete the publication gate before enabling deployment |
+| No deployment environment or required reviewer is configured yet. GitHub offers required reviewers for this repository now that it is public. | The deployment approval gate cannot be enforced yet | Configure and test the environment approval in the [release pipeline phase](architecture.md#implementation-phases), before enabling deployment |
 | The bootstrap stack has not been run in AWS. Issue #4 removed the retired account values from active Terraform files, and [offline checks](#issue-4-validation-evidence) passed locally on 2026-12-22. | Control behavior, account rejection, locking, state migration and recovery are unverified | Complete the owner cleanup of ignored local files, then verify in the [AWS bootstrap phase](architecture.md#implementation-phases) |
 | The logs of the first GitHub runs have not been reviewed | The new provider download is implied by the passing jobs, not confirmed | Review the logs and record the result under [Issue #7](#issue-7-integrated-implementation) |
 | A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
@@ -238,7 +238,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Fresh session declines a harmless out-of-scope edit | Pending |
 | AI-assisted technical review of Issue #4 by Codex | Completed, 2026-12-22, on uncommitted changes based on `0160dcf`. Result: changes required. The Owner accepted all six findings for correction. |
 | Second Codex review of Issue #4 | Completed, 2026-12-22, as reported by the Owner. The Terraform implementation, dependency upgrades and offline evidence were satisfactory. Three runbook findings were accepted for correction. AI-assisted review does not replace human review. |
-| Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. A follow-up review is pending. |
+| Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. No follow-up review was done, as confirmed by the Owner on 2026-12-24. |
 | Independent human review of the exact revision | Pending. Record the reviewer, revision, findings and disposition. |
 | Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
 | Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
@@ -250,14 +250,16 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Owner acceptance of the `AGENTS.md` changes for Issue #7, and a fresh session that loads them | Pending |
 | Codex technical review of Issue #7 | First review, 2026-12-23: changes required, four findings. [Corrected](#issue-7-review-corrections). |
 | Second Codex review of Issue #7 | Reported by the Owner, 2026-12-23: changes required, two findings. [Corrected](#issue-7-second-review-corrections). |
-| Final Codex review of the Issue #7 commit | Pending |
+| Final Codex review of the Issue #7 commit | Not done before the commit, as confirmed by the Owner on 2026-12-24 |
 | Independent human review of Issue #7 | Approved after the merge, 2026-12-23, which is a [deviation](#deviations). The Owner confirmed on 2026-12-24 that `rasiniyashodara` is an independent, competent and designated reviewer. See the [reviews](#issue-7-merge-and-reviews). |
 | Owner acceptance of Issue #7 | Pending |
 | First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](#issue-7-integrated-implementation). Log review: pending. |
 | GitHub Actions run on the final revision of pull request #8 | Passed, 2026-12-23, on `d012093`. See the [merge record](#issue-7-merge-and-reviews). |
 | Required status check and [enforcement tests](#enforcement-tests) | Passed, 2026-12-24, for every documented test. See the [results and their limits](#enforcement-results). |
-| Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Changes requested again, 2026-12-24, on `242c887`: verify the security settings, state ownership explicitly and correct the publication status. See [publication readiness](#publication-readiness). Approval: pending. |
-| Owner acceptance of Issue #6 | Pending |
+| Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Changes requested again, 2026-12-24, on `242c887`: verify the security settings, state ownership explicitly and correct the publication status. See [publication readiness](#publication-readiness). Approved with no blocking issues, 2026-12-24, on the final revision `2648f6830ccf3bbf190f0f15e21b1a6666cf1458`. |
+| Merge of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Squash merged into `dev` by the Owner as `962bcaaa1e7cd93b8eebf9ee24cf42b76bad94d2`, 2026-12-24, 07:43 UTC, after the approval. All checks passed on the final revision, and the merged files are identical to it. |
+| Owner acceptance of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Accepted, 2026-12-24, at `2648f68`, before the merge. The Owner accepted two items as not yet verified: blocking a merge to `main` on a failing check, which the first release pull request will confirm, and blocking of people other than the Owner. |
+| Owner acceptance of Issue #6 | Accepted, 2026-12-24. The Owner also accepted that the final AI-assisted review before the commit and the Issue #4 follow-up review were not done, and that the synchronization of `main` into `dev` has not been used yet. |
 
 ### Issue #4 validation evidence
 
@@ -623,7 +625,7 @@ The follow-ups were to verify enforcement of the quality gate, resolve the [acce
 | Confidentiality | No state, saved plan, variable or key file was ever committed. Commit metadata contains only GitHub `noreply` addresses. The retired AWS account number and state bucket name are absent from current files but remain in early history and in pull requests #3 and #5. History is not rewritten. | Accepted by the Owner, 2026-12-24. The retired AWS account is deactivated and deleted, as confirmed by the Owner. Its settings are not used now and will not be used again, so publication does not affect future projects. |
 | Rights and license | Apache License 2.0 and `NOTICE` are present. The Owner confirms ownership of the code and documentation in this repository, or the right to publish them under the Apache License 2.0, including parts prepared with AI assistance. | Confirmed by the Owner, 2026-12-24 |
 | Controls | [Rulesets verified](#enforcement-results) within their recorded limits, and the [settings readback](#repository-controls) | Active, 2026-12-24, including secret scanning, push protection and private vulnerability reporting |
-| Review | Part of the independent review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | In progress |
+| Review | `rasiniyashodara` approved [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11), which includes this record, on `2648f68` | Completed, 2026-12-24 |
 | Decision | The Owner approved and made the change to public, 2026-12-24. The GitHub Archive Program choice remains open. | Approved by the Owner, 2026-12-24 |
 
 The recorded push history shows no force pushes, so no replaced commits were left out of the scans. After the change to public, a readback on 2026-12-24 showed all six rulesets, dependency alerts, secret scanning, push protection and private vulnerability reporting active. Blocking a merge to `main` on a failing check is not verified until the first release pull request.

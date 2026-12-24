@@ -28,9 +28,9 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 
 | Status | Scope |
 | --- | --- |
-| Implemented | Terraform code for the state bucket, its protections, account checks and S3 backend settings, and a GitHub Actions workflow for continuous integration |
+| Implemented | Terraform code for the state bucket, its protections, account checks and S3 backend settings, a GitHub Actions workflow for continuous integration, and required status checks on `dev` and `main` |
 | Validated offline | Formatting, configuration validation, mock-provider tests, runbook tests and security scans. See [testing](#testing-and-validation). |
-| Planned for `v1.0.0` | Required status checks, GitHub OIDC and roles, release pipeline, audit, alerts, drift detection and cost controls |
+| Planned for `v1.0.0` | GitHub OIDC and roles, release pipeline, audit, alerts, drift detection and cost controls |
 | Deployed | Nothing |
 
 ## Implemented capabilities
@@ -173,7 +173,7 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 ## Current limitations
 
 - The bootstrap has not been run in AWS. Migration, locking and restore steps are documented but untested.
-- The CI workflow has passed on GitHub, but blocking a merge when a check fails is not yet verified.
+- Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the rule is active but not yet tested.
 - Two security scan findings are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
 - No OIDC provider, IAM roles or deployment pipeline exist yet.
 - State uses S3-managed encryption keys. Customer-managed keys are not configured.
@@ -182,7 +182,7 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Roadmap
 
-`v1.0.0` is the only planned release. Its remaining phases cover live verification of continuous integration, publication, AWS bootstrap, the release pipeline and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
+`v1.0.0` is the only planned release. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining phases cover AWS bootstrap, the release pipeline and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
 
 Networking, containers, Kubernetes, AI/ML infrastructure and multi-account support are [possible future enhancements](docs/roadmap.md#future-enhancements) with no assigned version.
 
