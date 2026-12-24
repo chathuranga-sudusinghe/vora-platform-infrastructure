@@ -609,7 +609,7 @@ GitHub reported success for the secret scan in the push run but still listed its
 
 The follow-ups were to verify enforcement of the quality gate, resolve the [accepted scan findings](#accepted-scan-findings) before they expire, validate AWS deployment and state recovery before production use, and consider tests for failures of external dependencies and the Terraform Registry. The [enforcement results](#enforcement-results) cover the first one. The others remain open.
 
-**Secret scan of the history:** after the merge, Gitleaks scanned the local Git history, 6 commits, and found no leaks. The original commits of older squash-merged pull requests were not part of that history and were not scanned, so this does not complete the [publication gate](security.md#publication-gate).
+**Secret scan of the history:** after the merge, Gitleaks scanned the local Git history, 6 commits, and found no leaks. The original commits of older squash-merged pull requests were not part of that history and were not scanned, so this does not complete the [publication gate](security.md#publication-gate). A later scan on 2026-12-24 covered those commits and found no leaks. See [publication readiness](#publication-readiness).
 
 ### Publication readiness
 
@@ -625,7 +625,7 @@ The follow-ups were to verify enforcement of the quality gate, resolve the [acce
 | Review | Part of the independent review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | In progress |
 | Decision | The Owner approved and made the change to public, 2026-12-24. The GitHub Archive Program choice remains open. | Approved by the Owner, 2026-12-24 |
 
-The scans cannot show commits that were replaced on a branch before its pull request was merged or closed. After the change to public, a readback on 2026-12-24 showed all six rulesets, dependency alerts, secret scanning, push protection and private vulnerability reporting active. Blocking a merge to `main` on a failing check is not verified until the first release pull request.
+The recorded push history shows no force pushes, so no replaced commits were left out of the scans. After the change to public, a readback on 2026-12-24 showed all six rulesets, dependency alerts, secret scanning, push protection and private vulnerability reporting active. Blocking a merge to `main` on a failing check is not verified until the first release pull request.
 
 ### Accepted scan findings
 
