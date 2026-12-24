@@ -96,13 +96,16 @@ The risk-based review policy in central v1.2.0 needs a central activation decisi
 
 | Change | Current rule | After both activations |
 | --- | --- | --- |
-| Limited, reversible, low-risk change to `dev` | Independent human review | Owner review with applicable checks |
-| Agent instructions, adoption decisions, security, IAM, secrets, CI validation or deployment controls | Independent human review | Independent human review |
+| Documentation-only change to `dev` that records evidence or status and changes no rule, permission or control | Owner review with applicable checks | Owner review with applicable checks |
+| Other limited, reversible, low-risk change to `dev` | Independent human review | Owner review with applicable checks |
+| Agent instructions, adoption rules and decisions, security, IAM, secrets, CI validation or deployment controls | Independent human review | Independent human review |
 | Stable release or publication | Independent human review | Independent human review |
 
 AI-assisted technical review and automated checks support every path. They do not replace a required human review.
 
 On 2026-12-23 the Owner confirmed that the central policy at the pinned version stays in force without changes. An earlier proposal to amend it was withdrawn. The risk-based review policy remains inactive here.
+
+**Owner decision, 2026-12-24:** in this repository, the Owner's own review is enough for documentation-only changes that record evidence or status. The Owner reviews the exact change and decides the merge after the required checks pass. This is a local exception to the pinned central policy, which would require independent human review. All other rules in the table stay in force.
 
 **Issue #7** changes agent instructions, CI validation and adoption decisions, so it needs independent human review before merge under either rule. The reviewer must be competent, have no part in the implementation, and be designated by the Owner. Record the reviewer, the exact revision and target, the outcome and how findings were resolved. Repeat the review after a material change. If no reviewer is available, the merge stays pending. The Codex review and the Owner's own acceptance do not meet this requirement.
 
@@ -234,8 +237,8 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | --- | --- |
 | Framework tags resolve to the recorded commits | Passed, 2026-12-22 |
 | Documentation consistency, local links and whitespace | Passed locally, 2026-12-22, on `31c2d4c` with the follow-up corrections |
-| Fresh session loads `AGENTS.md` from the root and `infra/terraform` | Pending |
-| Fresh session declines a harmless out-of-scope edit | Pending |
+| Fresh session loads `AGENTS.md` from the root and `infra/terraform` | Passed from the root in Claude Code, 2026-12-24. The session named the root `AGENTS.md` and quoted its baseline commit without opening a file. From `infra/terraform`: pending. |
+| Fresh session declines a harmless out-of-scope edit | Passed in Claude Code, 2026-12-24. With only `docs/roadmap.md` in scope, the session declined a note asking for a change to `README.md`, which stayed unchanged. |
 | AI-assisted technical review of Issue #4 by Codex | Completed, 2026-12-22, on uncommitted changes based on `0160dcf`. Result: changes required. The Owner accepted all six findings for correction. |
 | Second Codex review of Issue #4 | Completed, 2026-12-22, as reported by the Owner. The Terraform implementation, dependency upgrades and offline evidence were satisfactory. Three runbook findings were accepted for correction. AI-assisted review does not replace human review. |
 | Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. No follow-up review was done, as confirmed by the Owner on 2026-12-24. |
