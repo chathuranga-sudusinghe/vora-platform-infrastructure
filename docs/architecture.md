@@ -28,7 +28,7 @@ Project-specific exceptions must be justified, reviewed and approved without sil
 
 The foundation starts in one new AWS account in `ap-south-1`. Account ID, region and environment are inputs, so later accounts need configuration and not redesign. Until accounts are separated, one account contains every environment and limits isolation between them.
 
-The Free Plan is for exploration only. Free Plan accounts [close when the plan expires](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), so a paid-plan decision is required before any project relies on the platform.
+The platform can be used on the AWS Free Plan or a paid plan. Before each deployment, the Owner confirms that the current plan provides the AWS services it needs. Free Plan accounts [close when the plan expires](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) or when its credits run out. The Owner upgrades before either happens.
 
 ## Terraform structure
 
@@ -167,7 +167,7 @@ Phase 1 is complete when a search for the retired account ID finds nothing in th
 
 ## Implementation phases
 
-Each phase needs its own issue, approval and verification.
+[Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) covers all remaining phases. Each phase needs its own approval and verification.
 
 | Phase | Outcome | Evidence required |
 | --- | --- | --- |
