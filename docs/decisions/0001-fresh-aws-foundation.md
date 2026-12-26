@@ -1,6 +1,6 @@
 # 0001: Fresh AWS foundation
 
-**Status:** Accepted, 2026-12-22
+**Status:** Accepted, 2026-12-22. Free Plan decision changed by the Owner, 2026-12-25.
 
 ## Context
 
@@ -11,7 +11,7 @@ The previous AWS account is inactive, but code still contains its identifiers. V
 - Build in a new AWS account, starting in `ap-south-1`. Do not migrate old state or resources.
 - Remove retired values from current code and documentation. Preserve Git history, subject to the publication review.
 - Design for several accounts and start with one.
-- Use the Free Plan for exploration only, and decide on the paid plan before long-term reliance.
+- Support both the Free Plan and paid plans. The Owner upgrades before the Free Plan or its credits end. The earlier decision limited the Free Plan to exploration.
 
 ## Consequences
 

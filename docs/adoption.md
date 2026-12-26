@@ -36,7 +36,7 @@ The release tags are unsigned, so the commit is the authoritative pin. The candi
 | Material risks | Privileged deployment, credential exposure, state loss or disclosure, plan disclosure in public logs, and uncontrolled cost |
 | Branches | `dev` is default and integration. `main` is stable. No epic branches. |
 | Issue completion | The Owner verifies the criteria and closes issues manually. |
-| AWS | New account, starting in `ap-south-1`. The Free Plan is for exploration only. A transition decision is required before any project relies on the platform. |
+| AWS | New account, starting in `ap-south-1`. The platform can be used on the Free Plan or a paid plan. |
 | Retired account | The Owner confirmed it is inactive. Its state and resources are not migrated. Git history is preserved, subject to the publication review. |
 | External obligations | None identified. Standards in the [reference register](references.md) guide the design and imply no certification. |
 | Data and models | None. Test-seal rules do not apply. |
@@ -218,7 +218,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | The logs of the first GitHub runs have not been reviewed | The new provider download is implied by the passing jobs, not confirmed | Review the logs and record the result under [Issue #7](#issue-7-integrated-implementation) |
 | A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
 | Copies of the AWS provider from earlier validation remain in the ignored `tmp/` | About 1.6 GB in `tmp/issue-7/`, and more in `tmp/validation/` | The Owner decides on removal during the deferred storage audit |
-| The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | Reassess the [accepted findings](#accepted-scan-findings) before live AWS deployment, and by 2027-06-30 at the latest |
+| The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | [Reassessed](#accepted-scan-findings) on 2026-12-25 and kept. Review again by 2027-06-30 at the latest. |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
 
 ## Deviations
@@ -644,6 +644,6 @@ The Owner approved these temporary exceptions on 2026-12-23 and acknowledged the
 
 - **Scope:** only these two resources. The approval does not extend to later resources or other projects. [`.trivyignore.yaml`](../.trivyignore.yaml) limits the exceptions to the file, and a separate CI step limits them to the resources.
 - **Expiry:** 2027-06-30. CI then fails until the findings are fixed or reviewed again.
-- **Reassessment:** required before live AWS deployment, even if that comes before the expiry date. **Pending.** CI cannot check this condition, so the [bootstrap guide](../infra/terraform/bootstrap/README.md#bootstrap-procedure) lists it as a precondition.
+- **Reassessment:** required before live AWS deployment, even if that comes before the expiry date. CI cannot check this condition, so the [bootstrap guide](../infra/terraform/bootstrap/README.md#bootstrap-procedure) lists it as a precondition. **Completed by the Owner, 2026-12-25.** Both exceptions stay in place with the same scope and expiry. S3-managed keys already encrypt the state, and a customer-managed key adds a monthly cost. CloudTrail management events do not record access to state objects. To close AWS-0089, add access logging or [S3 data events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html) for the state bucket.
 
 **Rollback:** revert the adoption change through a reviewed pull request and suspend agent work until an accepted baseline is restored. Reassess this record when a framework pin, agent path, permission, visibility, staffing or material risk changes.
