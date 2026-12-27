@@ -1,10 +1,10 @@
 # Bootstrap
 
-Creates the S3 bucket that stores Terraform state for the platform and VORA projects. OIDC and pipeline roles will be added under [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
+Creates the shared base of the platform: the S3 bucket for Terraform state, a private bucket for saved plans, a policy that separates secrets by project, and, once the [repository is set](#github-access), the GitHub OIDC provider and pipeline roles. The decisions are in [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
 
 **Status:** implemented and tested offline. It has not been run against AWS.
 
-> **Use a fresh clone.** Never run this stack in a folder that holds `.terraform/`, state or plan files from the retired AWS account. Terraform could contact the old backend or offer to migrate old state.
+> **Use a fresh clone.** Never run this stack in a folder that holds `.terraform/`, state or plan files from another AWS account. Terraform could contact that backend or offer to migrate its state.
 
 ## Inputs
 
@@ -14,9 +14,12 @@ Creates the S3 bucket that stores Terraform state for the platform and VORA proj
 | `aws_region` | `ap-south-1` | Region of the state bucket |
 | `project` | `platform` | Project segment of the state key |
 | `environment` | `shared` | Environment segment of the state key |
-| `state_bucket_prefix` | `vora-terraform-state` | Start of the bucket name |
+| `state_bucket_prefix` | `vora-terraform-state` | Start of the state bucket name |
+| `plan_bucket_prefix` | `vora-terraform-plans` | Start of the plan bucket name |
+| `plan_retention_days` | `7` | Days until a saved plan can expire, from 1 to 30 |
+| `github_repository` | None | Names and IDs of the repository that may use the pipeline roles. Without it, GitHub has no access. |
 
-The bucket is named `<prefix>-<account-id>-<region>-an`. Amazon S3 reserves this [account regional format](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html) for the account, so another account cannot claim the name. The Regions `me-central-1` and `me-south-1` do not support it and are rejected. Only the standard AWS partition is supported.
+Each bucket is named `<prefix>-<account-id>-<region>-an`. Amazon S3 reserves this [account regional format](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html) for the account, so another account cannot claim the name. The Regions `me-central-1` and `me-south-1` do not support it and are rejected. Only the standard AWS partition is supported.
 
 Input validation checks the Region's format and rejects unsupported partitions and Regions. It cannot tell whether a well-formed Region exists or is enabled. The AWS provider checks the Region name when it runs, and AWS rejects requests to an [opt-in Region](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html) that the account has not enabled. Confirm the Region in the account before planning.
 
@@ -29,6 +32,10 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 | `terraform_state_bucket_name`, `terraform_state_bucket_arn`, `terraform_state_region` | State bucket details |
 | `bootstrap_state_migration_key` | State key of this stack |
 | `bootstrap_backend_config` | Complete backend settings for this stack, without credentials |
+| `terraform_plan_bucket_name` | Bucket for saved plans |
+| `platform_state_key` | State key that the pipeline roles can use |
+| `github_environments`, `pipeline_role_arns` | GitHub environment and ARN of each pipeline role |
+| `project_secrets_read_policy_arn` | Policy for project roles that read secrets |
 
 ## Controls
 
@@ -43,13 +50,18 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 | Backend `use_lockfile` | Uses S3 native lock files | Generated text mock-tested |
 | `prevent_destroy` | Terraform rejects a plan that would destroy or replace the bucket while the setting is in the configuration | Static inspection |
 | `force_destroy = false` | The provider does not empty the bucket in order to delete it | Mock-tested, and also the provider default |
+| Plan bucket | The same protections as the state bucket, except `prevent_destroy` and the caller identity check. A plan expires after `plan_retention_days`. Its data can then be deleted one day after that version is replaced or expires. S3 [rounds these times up to the next midnight UTC](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html), and [removal can take longer](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html). | Mock-tested |
+| OIDC trust | Accepts only the exact repository, its immutable IDs, the environment and the AWS audience | Complete policy mock-tested |
+| Role policies | The plan role reads, holds the state lock and stores plans. The deploy role creates and updates only the platform state and the release record, and cannot delete either. Both roles can list object names in the state bucket, but read only the platform state. | Complete policies mock-tested |
+| Permission boundary | Denies everything except S3, the identity check and the listed parameter actions. In S3 it denies everything except the platform state, its lock and saved plans, so bucket settings and audit logs stay out of reach. | Complete policy mock-tested |
+| Secrets policy | A role reads only `<project>/<environment>/` secrets that match its own tags | Policy mock-tested |
 | Default tags | Applies the platform tags | Tag values mock-tested, provider setting inspected |
 
-**No control has been verified in AWS.** The [tests](tests/bootstrap.tftest.hcl) use a mock provider and show what the configuration requests, not how AWS responds.
+**No control has been verified in AWS.** The tests for [state](tests/bootstrap.tftest.hcl), [plans](tests/plan_storage.tftest.hcl) and [identity](tests/identity.tftest.hcl) use a mock provider and show what the configuration requests, not how AWS responds.
 
 The [runbook tests](tests/runbook/test_runbook.py) run the guide's state comparison, backend metadata, key status, recovery, migration and restore drill commands. They use synthetic state and [stand-ins](tests/runbook/fake_cli.py) for `aws` and `terraform`. A change to a tested command block needs a matching test. Run them as described in [checks](../README.md#checks).
 
-The two deletion settings act only within Terraform. Removing the resource from the configuration also removes `prevent_destroy`, and neither setting stops a person or role with enough AWS permissions from deleting objects, versions or an empty bucket. Limiting those permissions depends on the planned IAM roles.
+The two deletion settings act only within Terraform. Removing the resource from the configuration also removes `prevent_destroy`, and neither setting stops a person or role with enough AWS permissions from deleting objects, versions or an empty bucket. The pipeline roles have no such permission. The Owner's administrator access does.
 
 ## Backend lifecycle
 
@@ -67,11 +79,28 @@ In a live checkout, `backend.tf` shows as modified because the template replaces
 
 Only the repository owner performs these steps, in the approved AWS bootstrap phase. **They have not been run against AWS.** Creating the bucket, migrating state, writing drill objects and deleting recovery copies each need separate authorization.
 
-Before starting, confirm the new account, Region, budget alert and temporary administrator access. Also confirm that the Owner has reassessed the [accepted scan findings](../../../docs/adoption.md#accepted-scan-findings) on encryption keys and access logging. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
+Before starting, confirm the new account, Region, budget alert and [temporary administrator access](#temporary-administrator-access). Also confirm that the Owner has reassessed the [accepted scan findings](../../../docs/adoption.md#accepted-scan-findings) on encryption keys and access logging. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
 
 State can contain sensitive values. Do not print it, share it or paste it into an issue.
 
 **Stop at the first failure.** If a command fails or prints `STOP`, `unresolved`, `unsupported` or `mismatch`, do not continue, retry or repair anything until the cause is known. Use Bash, and leave `TF_WORKSPACE`, `TF_DATA_DIR` and every `TF_CLI_ARGS` variable unset.
+
+### Temporary administrator access
+
+[`aws login`](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) turns a console sign-in into temporary credentials, so no access key is needed. It requires AWS CLI 2.32.0 or later. The second profile passes these credentials to tools that cannot read the login session themselves.
+
+```bash
+aws login --profile vora-signin
+aws configure set credential_process "aws configure export-credentials --profile vora-signin --format process" --profile vora
+aws configure set region ap-south-1 --profile vora
+export AWS_PROFILE=vora
+```
+
+The session is cached in the home folder, where any program of the same user can read it. Use a separate terminal, close AI tools first, and sign out when the work is done:
+
+```bash
+aws logout --profile vora-signin
+```
 
 ### 1. Prepare an isolated checkout
 
@@ -114,7 +143,7 @@ terraform plan -out=bootstrap.tfplan
 terraform show bootstrap.tfplan
 ```
 
-Review the account, bucket name and every resource. After approval, apply that exact plan:
+Review the account, both bucket names and every resource. Leave `github_repository` unset at this step, so the plan contains no OIDC provider or role. After approval, apply that exact plan:
 
 ```bash
 terraform apply bootstrap.tfplan
@@ -321,6 +350,73 @@ terraform plan -detailed-exitcode
 Exit code `0` means that the configuration, state and AWS agree. `1` is an error and `2` means that changes are pending. This check does not replace steps 6 to 9.
 
 Record the result of every step privately. **Deleting local copies is a separate decision.** Request it only after steps 6 to 9 and this plan have passed. The request must name each file: the recovery folder, the state, backup and plan files of the first or interrupted checkout, and the drill checkout.
+
+## GitHub access
+
+Do this after the state is in S3 and the [restore drill](#9-run-an-isolated-restore-drill) has passed. The pipeline workflows must exist first, because the subject is checked with a real token.
+
+**The audit trail must work first.** Its code is planned and will be part of this stack. Do not set `github_repository` until the Owner has confirmed that the trail is logging, that its latest delivery has no error, and that a recent log file is in the protected bucket. Otherwise the first deployment would not be recorded, and [alerts based on CloudTrail events](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html) could not work.
+
+1. Create the GitHub environments `<project>-plan` and `<project>-deploy`, and protect them **before** any AWS trust exists. Every job that can enter an environment gets the same subject, so AWS cannot tell branches apart.
+   - Limit both environments to the branches or tags that the workflows need.
+   - Require a reviewer for `<project>-deploy`, and do not let administrators bypass the rules.
+   - Confirm that a job from another branch cannot enter either environment.
+
+2. Read the immutable IDs of the repository. They are public and are not credentials:
+
+   ```bash
+   gh api repos/<owner>/<repository> --jq '{owner_id: .owner.id, repository_id: .id}'
+   ```
+
+3. [Confirm the subject](../../../docs/security.md#identity-and-access) from a real token. It must match this format, where `<project>` is `platform` by default:
+
+   ```text
+   repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<project>-plan
+   repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<project>-deploy
+   ```
+
+4. In a [reconnected checkout](#reconnecting-a-fresh-checkout), add the repository to `terraform.tfvars`:
+
+   ```hcl
+   github_repository = {
+     owner         = "<owner>"
+     owner_id      = "<owner-id>"
+     name          = "<repository>"
+     repository_id = "<repository-id>"
+   }
+   ```
+
+5. Create, review and apply a saved plan as in [step 2](#2-create-the-bucket-with-local-state). It must add one OIDC provider, one boundary policy, two roles and two role policies, and change nothing else.
+
+6. Check that access is denied where it should be: another branch or environment cannot use a role, the plan role cannot change a resource, and neither role can read the bootstrap state, change a bucket, use CloudTrail, EventBridge, SNS or IAM, or read a secret.
+
+7. Before the first release, run `terraform init` and `terraform plan` for the `platform` stack through the plan workflow, while no platform state exists. Both must succeed. S3 reports a missing file as [404 only to a role that can list the bucket](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html), and Terraform stops on 403.
+
+## Adding a service to the pipeline
+
+The pipeline deploys the `platform` stack automatically after approval. When that stack gains a service:
+
+1. Add the exact actions and resources of the service to [`identity.tf`](identity.tf), and update the complete policies in the [identity tests](tests/identity.tftest.hcl). An S3 bucket also needs a change in `DenyOtherStorage`.
+2. After the review, the Owner applies this stack once.
+3. From then on, the pipeline deploys and updates the service without changes here.
+
+## Project secrets
+
+Name each secret `<project>/<environment>/<name>`. This stack creates no secret and stores no value.
+
+A project role can read its own secrets when it has the policy from `project_secrets_read_policy_arn` and these two tags:
+
+| Tag | Value |
+| --- | --- |
+| `secrets_project` | The project segment of the secret name |
+| `secrets_environment` | The environment segment of the secret name |
+
+Whoever controls these tags decides what the role can read. Before attaching the policy to a role, check both ways to set them:
+
+- **Role tags:** do not give a workload or pipeline `iam:TagRole` or other IAM write access.
+- **Session tags:** [tags passed at sign-in replace role tags](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html). The role's trust policy must not allow `sts:TagSession`. If other session tags are needed, it must explicitly deny requests that contain either of these two tag keys, including tags carried over from an earlier session.
+
+This stack creates no such role, so it cannot enforce or test this. The project that creates the role must test it.
 
 ## Reconnecting a fresh checkout
 

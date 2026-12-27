@@ -11,7 +11,7 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | Source | Section used | Purpose |
 | --- | --- | --- |
 | [Central repository governance](https://github.com/chathuranga-sudusinghe/.github/tree/c9fa06ffd671a35823a057291087fb37ebedd527) v1.4.0, checked 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/adoption.md` | Solo review policy, citation requirements and activation. In effect since 2026-12-27. |
-| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07) v3.3.0, checked 2026-12-27 | `docs/governance-core.md` §§8.5, 9 and 13, `docs/project-adoption.md` | Agent authority, solo review, citations and migration. In effect since 2026-12-27. |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07) v3.3.0, checked 2026-12-27 | `docs/governance-core.md` §§5.2, 6.1, 8.5, 9 and 13, `docs/project-adoption.md` | Agent authority, solo review, citations and migration. §§5.2 and 6.1 support [ADR 0006](decisions/0006-scheduled-drift-detection.md). In effect since 2026-12-27. |
 | Central repository governance v1.2.0, superseded 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/intellectual-property.md` | Review, protection, publication and licensing |
 | AI Agent Governance Framework v3.2.0, superseded 2026-12-27 | `docs/governance-core.md`, `docs/project-adoption.md`, `docs/ai-tool-governance.md` | Agent authority, safeguards and adoption |
 | AI/ML Engineering Framework v3.0.0 | `framework/profiles.md`, `docs/project-adoption.md` | Voluntary lifecycle and verification methods |
@@ -39,7 +39,7 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | [IAM OIDC providers](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) | Audience claim | GitHub federation |
 | [Secrets Manager best practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) | Access limits, rotation, monitoring | Secrets design |
 | [CloudTrail security best practices](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) | Log file validation, dedicated log bucket | Audit design |
-| [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Monthly cost budgets, actual and forecast alerts. Checked 2026-12-27. The 2026-12-22 check covered page availability only. | [Cost design](architecture.md#operations). Review again in the operations phase. |
+| [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Monthly cost budgets, actual and forecast alerts. Checked 2026-12-27. The 2026-12-22 check covered page availability only. | [Account controls](architecture.md#account-controls-managed-by-hand) |
 | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) | Plan expiry and automatic upgrade | Free Plan accounts close when the plan expires. Joining AWS Organizations upgrades the account to a paid plan. |
 | [S3 bucket namespaces](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html) | Account regional namespace | State bucket naming. AWS provider 6.75.0 documents `bucket_namespace` for [S3 buckets](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/s3_bucket.html.markdown). |
 
@@ -81,6 +81,32 @@ Checked on 2026-12-22 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock), HashiCorp | Version selection and checksums | Provider upgrade |
 | Terraform releases [1.11.0](https://github.com/hashicorp/terraform/releases/tag/v1.11.0) and [1.17.3](https://github.com/hashicorp/terraform/releases/tag/v1.17.3), HashiCorp | S3 native locking, current stable release | Minimum and validated CLI versions |
 | AWS provider releases [6.37.0](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.37.0) and [6.75.0](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0), HashiCorp | `bucket_namespace`, current stable release | Minimum and locked provider versions |
+
+### Pipeline identity and account access (Issue #13)
+
+Checked on 2026-12-27 for the [bootstrap stack](../infra/terraform/bootstrap/README.md).
+
+| Source | Section | Use |
+| --- | --- | --- |
+| [OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc), GitHub | Immutable subject claims | Subject with owner and repository IDs. It applies here because the repository was created after 15 July 2026. |
+| [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3), HashiCorp | S3 bucket permissions | State, lock and listing permissions of the pipeline roles |
+| [S3 backend source, 1.17.3](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/backend/remote-state/s3/backend_state.go), HashiCorp | `Workspaces` | A denied workspace listing gives only a warning with the default prefix, so the roles do not need it |
+| [HeadObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html), AWS | Permissions | A missing object gives 404 only with `s3:ListBucket`. The first plan needs this. |
+| [Lifecycle rules](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html), AWS | Number of days, noncurrent versions | When saved plans can expire |
+| [Expiring objects](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html), AWS | Asynchronous removal | Expiry is not an exact deletion time |
+| [Policy variables](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html), AWS | Tags as policy variables, `Resource` element | Secrets separated by role tags |
+| [Permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), AWS | Resource-based policies, role session | Why the boundary uses explicit denials |
+| [Session tags](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html), AWS | Session tags override role tags | Trust policy rule for roles that read secrets |
+| [IAM quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html), AWS | Managed policy size | The boundary must stay within 6,144 characters |
+| Service authorization for [S3](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3.html) and [Systems Manager](https://docs.aws.amazon.com/service-authorization/latest/reference/list_awssystemsmanager.html), AWS | Actions | Action names in the role policies |
+| [EventBridge and CloudTrail](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html), AWS | Events delivered via CloudTrail | The audit trail comes before the pipeline |
+| [Parameter resource source, 6.75.0](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/ssm/parameter.go), HashiCorp | API calls | Actions that Terraform needs for the release record |
+| [Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/), AWS, checked 2026-12-27 | Parameter Store | Standard parameters have no additional charge |
+| [OIDC provider resource](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/iam_openid_connect_provider.html.markdown), HashiCorp | `thumbprint_list` | AWS uses its own trusted authorities for GitHub, so no thumbprint is set |
+| [Sign in for local development](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html), AWS | `aws login`, `credential_process` | Temporary administrator access without access keys |
+| [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS | Automatic upgrade | Joining AWS Organizations ends the Free Plan |
+| [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html), AWS | Page availability only | [Account controls](architecture.md#account-controls-managed-by-hand) |
+| [Cost allocation tags](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html), AWS | Page availability only | Tag activation after the first deployment |
 
 ## Licensing
 

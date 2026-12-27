@@ -240,7 +240,9 @@ jobs:
         env:
           ACCEPTED: |-
             AWS-0089 infra/terraform/bootstrap/main.tf aws_s3_bucket.terraform_state
+            AWS-0089 infra/terraform/bootstrap/plan_storage.tf aws_s3_bucket.terraform_plans
             AWS-0132 infra/terraform/bootstrap/main.tf aws_s3_bucket_server_side_encryption_configuration.terraform_state
+            AWS-0132 infra/terraform/bootstrap/plan_storage.tf aws_s3_bucket_server_side_encryption_configuration.terraform_plans
         run: |
           trivy config --quiet --misconfig-scanners terraform --skip-check-update \
             --skip-version-check --disable-telemetry --ignorefile "" \

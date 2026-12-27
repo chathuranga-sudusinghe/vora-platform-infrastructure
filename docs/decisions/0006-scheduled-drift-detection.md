@@ -9,7 +9,7 @@ Manual or unauthorized AWS changes can make Terraform inaccurate. The agent gove
 ## Decision
 
 - Proposed: enabling the schedule is the Owner's standing approval for one bounded job. The Owner must confirm this before the decision is accepted. The job is a read-only [refresh check](https://developer.hashicorp.com/terraform/cli/commands/plan) of approved stacks.
-- Run it daily at first with the plan role. It cannot deploy or change resources.
+- Run it daily at first with the plan role. It cannot deploy or change resources. It covers `platform` only, because the role cannot read `bootstrap`. The Owner checks `bootstrap` by hand.
 - Public output shows only the stack and status. Details go to private storage and the private alert channel.
 - A person decides whether to correct AWS or update the code through the normal release process.
 

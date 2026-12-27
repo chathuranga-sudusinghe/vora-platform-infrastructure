@@ -7,6 +7,11 @@ locals {
   # Amazon S3 requires this format for the account regional namespace.
   terraform_state_bucket = "${var.state_bucket_prefix}-${var.aws_account_id}-${var.aws_region}-an"
 
+  terraform_plan_bucket = "${var.plan_bucket_prefix}-${var.aws_account_id}-${var.aws_region}-an"
+
+  # Start of IAM, trail, rule and topic names.
+  name_prefix = "vora-${var.project}"
+
   # Every stack uses <project>/<environment>/<stack>/terraform.tfstate.
   bootstrap_state_key = "${var.project}/${var.environment}/${local.stack}/terraform.tfstate"
 
@@ -31,6 +36,27 @@ locals {
         Resource = [
           "arn:aws:s3:::${local.terraform_state_bucket}",
           "arn:aws:s3:::${local.terraform_state_bucket}/*",
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
+      },
+    ]
+  }
+
+  plan_bucket_policy = {
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          "arn:aws:s3:::${local.terraform_plan_bucket}",
+          "arn:aws:s3:::${local.terraform_plan_bucket}/*",
         ]
         Condition = {
           Bool = {

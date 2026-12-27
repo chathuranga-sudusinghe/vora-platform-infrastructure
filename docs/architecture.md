@@ -8,7 +8,7 @@ v1.0.0 provides the shared foundation that a VORA project needs before it can de
 
 | Owner | Responsible for |
 | --- | --- |
-| This repository | State storage, the account's GitHub OIDC provider, platform pipeline roles, audit logging, budgets and alerts, shared modules and workflows |
+| This repository | State storage, the account's GitHub OIDC provider, platform pipeline roles, audit logging and alerts, shared modules and workflows |
 | Each project | Its workloads, deployment and runtime roles, secrets, state contents, service alerts and costs |
 | VORA Company Operating System and governance frameworks | Policy. This repository implements it. |
 
@@ -30,14 +30,27 @@ The foundation starts in one new AWS account in `ap-south-1`. Account ID, region
 
 The platform can be used on the AWS Free Plan or a paid plan. Before each deployment, the Owner confirms that the current plan provides the AWS services it needs. Free Plan accounts [close when the plan expires](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) or when its credits run out. The Owner upgrades before either happens.
 
+### Account controls managed by hand
+
+The Owner reported on 2026-12-25 that these controls are set up in the AWS console. They are not verified here. Terraform does not import, change or duplicate them, so the pipeline cannot weaken the Owner's access or cost alerts, and the alert address stays out of state.
+
+| Control | Status |
+| --- | --- |
+| Root user | MFA on, no access keys |
+| Administrator | One IAM user with MFA and no access keys, with rights from a group. Command-line work uses [temporary credentials](../infra/terraform/bootstrap/README.md#temporary-administrator-access). |
+| Cost | Monthly [budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) with actual and forecast alerts, and [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html). Alerts can arrive late and do not stop spending. |
+
+- **IAM Identity Center** for account access needs AWS Organizations, which [ends the Free Plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). It can follow with a paid plan.
+- **Tags:** Terraform applies `project`, `environment`, `managed_by` and `scope`. The Owner must [activate them for billing](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html) after the first deployment.
+
 ## Terraform structure
 
 | Stack | Contents | Applied by |
 | --- | --- | --- |
-| `bootstrap` | State and plan storage, OIDC provider, pipeline roles and their permission boundaries | Repository owner, with temporary credentials |
-| `platform` | Audit logging, budgets, alerts and other shared services | Approved release pipeline |
+| `bootstrap` | State and plan storage, OIDC provider, pipeline roles and their permission boundary, secrets access, and audit logging and alerts (both planned) | Repository owner, with temporary credentials |
+| `platform` | Release record at first, then shared services as they are approved | Approved release pipeline, automatically after approval |
 
-Keeping identity in `bootstrap` prevents the pipeline from increasing its own permissions. A module is added when a second stack or project needs the same capability.
+Keeping identity, audit logging and alerts in `bootstrap` prevents the pipeline from increasing its own permissions or weakening the controls that watch it. The Owner applies these changes by hand. The release record is one parameter with the deployed version. It lets the complete pipeline run in AWS without risk to other resources. Each new service [adds its own permissions](../infra/terraform/bootstrap/README.md#adding-a-service-to-the-pipeline). A module is added when a second stack or project needs the same capability.
 
 The state bucket is named `<prefix>-<account-id>-<region>-an` in the [account regional namespace](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html). State keys follow one pattern:
 
@@ -146,11 +159,11 @@ Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioni
 | Monitoring | Alerts for pipeline failure, privileged role use, root sign-in and changes to audit or state controls |
 | Drift detection | Scheduled [read-only check](https://developer.hashicorp.com/terraform/cli/commands/plan). It reports drift and never corrects it. See [ADR 0006](decisions/0006-scheduled-drift-detection.md). |
 | Error reporting | Private notification with severity, release, stage and next action. Public output contains status only. |
-| Cost | Monthly [budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), forecast and actual alerts, required cost tags and a monthly review |
+| Cost | [Budget and anomaly alerts managed by hand](#account-controls-managed-by-hand), required cost tags and a monthly review |
 | Deployment record | Release, commit, plan digest, approver, result and verification time |
 | Recovery | State bucket versioning, a tested state restore, and bootstrap rebuild from code |
 
-Alert contacts, budget values and recovery targets are set before AWS bootstrap.
+**Recovery target:** restore the state within one working day and lose at most the latest change. The Owner set it on 2026-12-27. It has not been tested. Alert contacts and budget values stay in the Owner's private record.
 
 ## Retired AWS configuration
 
@@ -161,7 +174,7 @@ The previous AWS account is inactive. Its state and resources are not migrated o
 | Terraform documentation | Account-specific values removed as part of Issue #2 |
 | `locals.tf`, `bootstrap.tftest.hcl` and `backend.tfbackend.example` in `infra/terraform/bootstrap` | Issue #4. Fixed account and bucket values replaced with validated inputs, placeholders and synthetic test values. |
 | `backend.tf` | Issue #4. The active S3 backend was removed to support a fresh bootstrap. `backend.tf.example` holds the block for the Owner's isolated checkout. |
-| Ignored local state, plans and provider cache | Pending. The repository owner archives or deletes them. They are never used with the new account. |
+| Ignored local state, plans and provider cache | Deleted by the Owner, 2026-12-27 |
 
 Phase 1 is complete when a search for the retired account ID finds nothing in the working tree, and formatting, validation and mock tests pass.
 
@@ -171,15 +184,17 @@ Phase 1 is complete when a search for the retired account ID finds nothing in th
 
 | Phase | Outcome | Evidence required |
 | --- | --- | --- |
-| Foundation (Issue #2) | Governance and architecture accepted | Owner acceptance |
+| Foundation (Issue #2) | Governance and architecture accepted | Independent review, which was not recorded, and Owner acceptance |
 | Governance alignment (Issue #13) | Current framework versions applied. Completed before AWS bootstrap. | [Activation record](adoption.md#activation-record) with no open checks |
 | 1. Clean configuration | No retired AWS values; stack accepts any approved account | Empty search result; offline tests pass |
 | 2. Continuous integration | Required checks and branch and tag protection | A failing check and a direct push are both blocked |
 | 3. Publication | Repository is public after the publication gate | Scan results, review record and control readback |
-| 4. AWS bootstrap | State, OIDC and roles in the new account | Reviewed plan, denied-access tests and state restore test |
+| 4. AWS bootstrap | State, audit trail and alerts in the new account, then OIDC and roles | Reviewed plan, state restore test, audit log delivery check, synthetic alert and denied-access tests |
 | 5. Release pipeline | Approved releases deploy automatically | Rejected, failed and successful runs with a matching plan digest |
-| 6. Operations | Audit, alerts, drift and cost controls | Synthetic alert, detected test drift and budget notification |
+| 6. Operations | Drift and cost controls | Detected test drift and budget notification |
 | 7. v1.0.0 | Stable release | Review by a different AI tool, Owner approval of the exact release candidate, and closed acceptance criteria |
+
+The audit trail comes before the release pipeline, so that the first deployment is recorded and [alerts based on CloudTrail events](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html) can work.
 
 Publication comes before AWS deployment because GitHub enforces [required environment reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) only on public repositories under the Free, Pro and Team plans.
 
