@@ -11,27 +11,27 @@ The earlier design prohibited module references between repositories. That avoid
 **Reuse**
 
 - Provide shared Terraform modules and reusable GitHub Actions workflows from this repository.
-- Consumers pin a full commit SHA and note the matching release version.
-- Modules take account, region, environment and tags as inputs, and receive providers from the caller.
+- Consumers [pin a full commit SHA](https://developer.hashicorp.com/terraform/language/modules/configuration) and note the matching release version.
+- Modules take account, region, environment and tags as inputs, and receive [providers from the caller](https://developer.hashicorp.com/terraform/language/modules/develop/providers).
 - Add a module only when a second stack or project needs it. Each module includes an example, tests and an owner.
 
 **Independent projects**
 
-- Each project manages its own configuration, environments, CI/CD, Terraform version, provider versions and lock file. A project that uses a platform module must meet that module's version constraints.
+- Each project manages its own configuration, environments, CI/CD, Terraform version, provider versions and lock file. A project that uses a platform module must meet that module's [version constraints](https://developer.hashicorp.com/terraform/language/expressions/version-constraints).
 - Each project keeps its own state, permissions and approvals.
 
 **Versions and releases**
 
 - The platform's CI tests specific Terraform versions for this repository only. Projects do not have to use them, and other versions are not claimed as tested. See [versions and releases](../architecture.md#versions-and-releases).
 - The platform has its own release cycle. A new Terraform or provider release does not require a platform release.
-- Follow Semantic Versioning for the [documented public API](../roadmap.md#versioning).
+- Follow [Semantic Versioning](https://semver.org/) for the [documented public API](../roadmap.md#versioning).
 
 ## Implementation status
 
 | Capability | Status |
 | --- | --- |
 | Stack inputs and separate state keys | Implemented in the bootstrap stack. Not deployed. |
-| Compatibility testing of this repository | Implemented in CI. Passed locally and [on GitHub](../adoption.md#issue-7-integrated-implementation) with Terraform 1.11.0 and 1.17.3. |
+| Compatibility testing of this repository | Implemented in CI. Passed locally and [on GitHub](../evidence/issue-7.md#issue-7-integrated-implementation) with Terraform 1.11.0 and 1.17.3. |
 | Separate project permissions and approvals | Planned with the identity and delivery phases |
 | Shared modules | Not implemented. None is needed yet. |
 | Reusable workflows with inputs (`workflow_call`) | Future enhancement. Not implemented. |

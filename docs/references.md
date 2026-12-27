@@ -10,8 +10,10 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 
 | Source | Section used | Purpose |
 | --- | --- | --- |
-| Central repository governance v1.2.0 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/intellectual-property.md` | Review, protection, publication and licensing |
-| AI Agent Governance Framework v3.2.0 | `docs/governance-core.md`, `docs/project-adoption.md`, `docs/ai-tool-governance.md` | Agent authority, safeguards and adoption |
+| [Central repository governance](https://github.com/chathuranga-sudusinghe/.github/tree/c9fa06ffd671a35823a057291087fb37ebedd527) v1.4.0, checked 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/adoption.md` | Solo review policy, citation requirements and activation. In effect since 2026-12-27. |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07) v3.3.0, checked 2026-12-27 | `docs/governance-core.md` §§8.5, 9 and 13, `docs/project-adoption.md` | Agent authority, solo review, citations and migration. In effect since 2026-12-27. |
+| Central repository governance v1.2.0, superseded 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/intellectual-property.md` | Review, protection, publication and licensing |
+| AI Agent Governance Framework v3.2.0, superseded 2026-12-27 | `docs/governance-core.md`, `docs/project-adoption.md`, `docs/ai-tool-governance.md` | Agent authority, safeguards and adoption |
 | AI/ML Engineering Framework v3.0.0 | `framework/profiles.md`, `docs/project-adoption.md` | Voluntary lifecycle and verification methods |
 | VORA Company Operating System | Not reviewed for this record | Private company authority. Applicable clauses are pending. |
 
@@ -33,10 +35,11 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | --- | --- | --- |
 | [Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) | Last updated 16 November 2026 | Architecture review |
 | [IAM security best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) | Temporary credentials for people and workloads | Identity design |
+| [Permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), AWS, checked 2026-12-27 | Maximum permissions of a role | Limits for pipeline roles in [ADR 0004](decisions/0004-identity-and-secrets.md) and [security](security.md) |
 | [IAM OIDC providers](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) | Audience claim | GitHub federation |
 | [Secrets Manager best practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) | Access limits, rotation, monitoring | Secrets design |
 | [CloudTrail security best practices](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) | Log file validation, dedicated log bucket | Audit design |
-| [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Page availability only | Cost alerts, to be reviewed in its phase |
+| [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Monthly cost budgets, actual and forecast alerts. Checked 2026-12-27. The 2026-12-22 check covered page availability only. | [Cost design](architecture.md#operations). Review again in the operations phase. |
 | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) | Plan expiry and automatic upgrade | Free Plan accounts close when the plan expires. Joining AWS Organizations upgrades the account to a paid plan. |
 | [S3 bucket namespaces](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html) | Account regional namespace | State bucket naming. AWS provider 6.75.0 documents `bucket_namespace` for [S3 buckets](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/s3_bucket.html.markdown). |
 
@@ -93,7 +96,7 @@ Checked on 2026-12-22 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | --- | --- | --- |
 | [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) | Required reviewers, deployment tags | Approval gate. Available only for public repositories on the Free, Pro and Team plans. |
 | [OpenID Connect](https://docs.github.com/en/actions/reference/security/oidc) | Immutable subject claims | Repositories created after 15 July 2026 include owner and repository IDs in the subject |
-| [OIDC in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) | Trust policy conditions | Role trust |
+| [OIDC in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) | Identity provider audience, trust policy conditions. Checked 2026-12-27. | `sts.amazonaws.com` audience in [security](security.md#identity-and-access), and role trust |
 | [OIDC with reusable workflows](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-with-reusable-workflows) | Token claims | Trust for shared workflows |
 | [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) | Bypassing protection rules | Disabling administrator bypass |
 | [Workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) | Concurrency groups | One deployment at a time |

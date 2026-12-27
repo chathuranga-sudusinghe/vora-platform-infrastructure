@@ -621,6 +621,6 @@ If a later Terraform release changes the format, do not bypass or loosen the che
 1. Read the format in the source code of that exact Terraform release.
 2. Run `init` with that release against a local stand-in for S3, and compare the file it writes.
 3. Add the new version and its exact fields to `BACKEND_FORMATS`. Keep the entry for each version still in use. If the meaning of the settings changed, update `backend` as well.
-4. Add the new format to the [runbook tests](tests/runbook/test_runbook.py), and keep the tests that reject missing and unknown versions. Record the evidence in the [adoption record](../../../docs/adoption.md#issue-6-ci-evidence).
+4. Add the new format to the [runbook tests](tests/runbook/test_runbook.py), and keep the tests that reject missing and unknown versions. Record the evidence in the [adoption record](../../../docs/adoption.md#test-evidence).
 
 After a failed retrieval, use a new file name for the next authorized attempt and keep the earlier file.

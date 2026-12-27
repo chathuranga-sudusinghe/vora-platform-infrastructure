@@ -39,7 +39,7 @@ The platform can be used on the AWS Free Plan or a paid plan. Before each deploy
 
 Keeping identity in `bootstrap` prevents the pipeline from increasing its own permissions. A module is added when a second stack or project needs the same capability.
 
-The state bucket is named `<prefix>-<account-id>-<region>-an` in the account regional namespace. State keys follow one pattern:
+The state bucket is named `<prefix>-<account-id>-<region>-an` in the [account regional namespace](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html). State keys follow one pattern:
 
 ```text
 <project>/<environment>/<stack>/terraform.tfstate
@@ -69,7 +69,7 @@ flowchart LR
 2. **Candidate plan.** Before a release, an authorized person can start a plan for the reviewed commit. It uses the read-only role and changes nothing.
 3. **Release.** Publishing a stable `vX.Y.Z` release starts deployment. Prereleases and commits outside `main` are rejected.
 4. **Plan and approval.** The pipeline stores the saved plan privately and shows only its SHA-256 digest and resource counts. The approver reviews the full plan using temporary AWS access.
-5. **Apply.** The deploy role checks the digest and applies that exact plan. Only one deployment runs at a time.
+5. **Apply.** The deploy role checks the digest and applies that exact plan. Only [one deployment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) runs at a time.
 6. **Verification.** Health checks and a follow-up plan must pass before the deployment is recorded as successful.
 
 A failed deployment stops and raises an alert. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically. See [ADR 0003](decisions/0003-release-delivery.md).
@@ -89,7 +89,7 @@ No release has taken place yet, so this procedure has not been used.
 
 ### Continuous integration
 
-**Status:** implemented. All checks passed locally and on GitHub for the first pull request. See the [evidence](adoption.md#issue-7-integrated-implementation). A failed or skipped check blocks merging to `dev`, as shown by the [enforcement results](adoption.md#enforcement-results). Blocking on `main` is not yet verified.
+**Status:** implemented. All checks passed locally and on GitHub for the first pull request. See the [evidence](evidence/issue-7.md#issue-7-integrated-implementation). A failed or skipped check blocks merging to `dev`, as shown by the [enforcement results](adoption.md#enforcement-results). Blocking on `main` is not yet verified.
 
 The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches and on pull requests to `dev` and `main`. A newer run for the same branch or pull request cancels the older one.
 
@@ -115,7 +115,7 @@ The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches a
 
 **Limits**
 
-- A pull request can change the workflow and the scripts that check it. Workflow and `tests/ci/` changes therefore need independent human review.
+- A pull request can change the workflow and the scripts that check it. Check workflow and `tests/ci/` changes closely in the [required reviews](adoption.md#review-policy).
 - The secret scan does not cover older history. That review belongs to the [publication gate](security.md#publication-gate).
 - Runner images and their preinstalled tools, such as `git` and `jq`, are maintained by GitHub and can change.
 
@@ -129,24 +129,24 @@ The [workflow](../.github/workflows/ci.yml) runs on pushes to feature branches a
 Approved by the Owner on 2026-12-23.
 
 - **This repository:** CI tests Terraform 1.11.0, the lowest supported version, and 1.17.3, the current reference version. These versions and their checksums make its own tests repeatable. Other versions within the constraint are allowed but not tested.
-- **Projects that use the platform:** each project chooses its Terraform version, provider versions, lock file, configuration, environment settings and CI/CD. A project that uses a platform module must also meet that module's version constraints, because Terraform applies the constraints of every module together.
+- **Projects that use the platform:** each project chooses its Terraform version, provider versions, lock file, configuration, environment settings and CI/CD. A project that uses a platform module must also meet that module's version constraints, because Terraform applies the [constraints of every module](https://developer.hashicorp.com/terraform/language/expressions/version-constraints) together.
 - **Releases:** the platform has its own release cycle. A new Terraform or provider release does not require a platform release. Platform releases follow changes to the platform, compatibility needs, security fixes and the [versioning policy](roadmap.md#versioning).
 
 **Future enhancement, not implemented:** reusable GitHub Actions workflows, started with `workflow_call`, that take settings such as the Terraform version as inputs. [ADR 0005](decisions/0005-reuse-and-versioning.md) covers reuse in general.
 
 ### Early releases
 
-Versions `v0.y.z` can exercise the pipeline before v1.0.0, as Semantic Versioning allows for initial development.
+Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioning](https://semver.org/) allows for initial development.
 
 ## Operations
 
 | Capability | v1.0.0 design |
 | --- | --- |
-| Audit | CloudTrail management events in a protected bucket with log file validation |
+| Audit | CloudTrail management events in a protected bucket with [log file validation](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) |
 | Monitoring | Alerts for pipeline failure, privileged role use, root sign-in and changes to audit or state controls |
-| Drift detection | Scheduled read-only check. It reports drift and never corrects it. See [ADR 0006](decisions/0006-scheduled-drift-detection.md). |
+| Drift detection | Scheduled [read-only check](https://developer.hashicorp.com/terraform/cli/commands/plan). It reports drift and never corrects it. See [ADR 0006](decisions/0006-scheduled-drift-detection.md). |
 | Error reporting | Private notification with severity, release, stage and next action. Public output contains status only. |
-| Cost | Monthly budget, forecast and actual alerts, required cost tags and a monthly review |
+| Cost | Monthly [budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), forecast and actual alerts, required cost tags and a monthly review |
 | Deployment record | Release, commit, plan digest, approver, result and verification time |
 | Recovery | State bucket versioning, a tested state restore, and bootstrap rebuild from code |
 
@@ -171,16 +171,17 @@ Phase 1 is complete when a search for the retired account ID finds nothing in th
 
 | Phase | Outcome | Evidence required |
 | --- | --- | --- |
-| Foundation (Issue #2) | Governance and architecture accepted | Independent review and owner acceptance |
+| Foundation (Issue #2) | Governance and architecture accepted | Owner acceptance |
+| Governance alignment (Issue #13) | Current framework versions applied. Completed before AWS bootstrap. | [Activation record](adoption.md#activation-record) with no open checks |
 | 1. Clean configuration | No retired AWS values; stack accepts any approved account | Empty search result; offline tests pass |
 | 2. Continuous integration | Required checks and branch and tag protection | A failing check and a direct push are both blocked |
 | 3. Publication | Repository is public after the publication gate | Scan results, review record and control readback |
 | 4. AWS bootstrap | State, OIDC and roles in the new account | Reviewed plan, denied-access tests and state restore test |
 | 5. Release pipeline | Approved releases deploy automatically | Rejected, failed and successful runs with a matching plan digest |
 | 6. Operations | Audit, alerts, drift and cost controls | Synthetic alert, detected test drift and budget notification |
-| 7. v1.0.0 | Stable release | Independent review of the release candidate and closed acceptance criteria |
+| 7. v1.0.0 | Stable release | Review by a different AI tool, Owner approval of the exact release candidate, and closed acceptance criteria |
 
-Publication comes before AWS deployment because GitHub enforces required environment reviewers only on public repositories under the Free, Pro and Team plans.
+Publication comes before AWS deployment because GitHub enforces [required environment reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) only on public repositories under the Free, Pro and Team plans.
 
 ## Design for expansion
 

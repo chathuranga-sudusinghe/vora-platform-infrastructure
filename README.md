@@ -101,7 +101,7 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 | State encryption, versioning, public access blocks and TLS-only access | Implemented as code |
 | Protection against destroying the state bucket through Terraform | Implemented as code. AWS permissions are not yet restricted. |
 | Checks that credentials belong to the approved AWS account | Implemented as code |
-| Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/adoption.md#issue-7-integrated-implementation) for the first pull request. |
+| Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/evidence/issue-7.md#issue-7-integrated-implementation) for the first pull request. |
 | GitHub OIDC, temporary credentials and least-privilege roles | Planned |
 | Secrets Manager with access separated by project | Planned |
 | Human approval of the exact deployment plan | Planned |
@@ -128,7 +128,7 @@ The [CI regression tests](tests/ci/test_ci.py) check the Terraform test rules an
 
 The [runbook tests](infra/terraform/bootstrap/tests/runbook/test_runbook.py) run the commands of the bootstrap guide with synthetic state and stand-ins for `aws` and `terraform`.
 
-These tests check the configuration and the procedure. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/adoption.md#issue-7-integrated-implementation). Run the checks with the commands in [local setup](#local-setup).
+These tests check the configuration and the procedure. They do not prove how AWS behaves, so the first deployment needs its own verification. The bootstrap guide lists [how each control was checked](infra/terraform/bootstrap/README.md#controls), and the adoption record holds the [test evidence](docs/evidence/issue-7.md#issue-7-integrated-implementation). Run the checks with the commands in [local setup](#local-setup).
 
 ## Technology stack and repository layout
 
@@ -188,15 +188,17 @@ Networking, containers, Kubernetes, AI/ML infrastructure and multi-account suppo
 
 ## Engineering and governance
 
-| Framework | Adoption status | Version |
+| Framework | Adoption status | Approved version |
 | --- | --- | --- |
-| [Central repository governance](https://github.com/chathuranga-sudusinghe/.github) | Foundation accepted. Independent human review and control checks pending. | v1.2.0 |
-| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework) | Foundation accepted. Instruction checks and tool path verification pending. | v3.2.0 |
-| [AI/ML Engineering Framework](https://github.com/chathuranga-sudusinghe/ai-ml-engineering-framework) | Voluntary, limited scope. Accepted with the foundation. | v3.0.0 |
+| [Central repository governance](https://github.com/chathuranga-sudusinghe/.github) | In effect since 2026-12-27 | v1.4.0 |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework) | In effect since 2026-12-27. Tool path verification pending. | v3.3.0 |
+| [AI/ML Engineering Framework](https://github.com/chathuranga-sudusinghe/ai-ml-engineering-framework) | Voluntary, limited scope | v3.0.0 |
 
-The Owner accepted the foundation on 2026-12-22 at revision `31c2d4c`. Acceptance of later corrections and independent human review are still pending.
+- **Review policy:** this is a solo project. A different AI tool reviews every change, checks must pass, and the Owner approves. Human review is optional. See the [review policy](docs/adoption.md#review-policy).
+- **Adoption record:** the [adoption record](docs/adoption.md) holds exact commits, the [activation record](docs/adoption.md#activation-record), remaining checks and [test evidence](docs/adoption.md#test-evidence).
+- **Agent instructions:** AI-assisted work follows [AGENTS.md](AGENTS.md).
 
-The private VORA Company Operating System is the company-level authority. This repository implements platform infrastructure and does not define company policy. The [adoption record](docs/adoption.md) holds exact commits, review status and evidence. The [reference register](docs/references.md) lists the standards used as guidance. No certification is claimed.
+The private VORA Company Operating System is the company-level authority. This repository implements platform infrastructure and does not define company policy. The [reference register](docs/references.md) lists the standards used as guidance. No certification is claimed.
 
 ## Documentation
 
@@ -207,6 +209,7 @@ The private VORA Company Operating System is the company-level authority. This r
 | [Decisions](docs/decisions/README.md) | Architecture decisions and their status |
 | [Roadmap](docs/roadmap.md) | `v1.0.0` and possible future enhancements |
 | [References](docs/references.md) | Standards and technical sources |
+| [Adoption record](docs/adoption.md) | Framework versions, review policy, controls and test evidence |
 | [Terraform](infra/terraform/README.md) | Stacks, rules and checks |
 | [Bootstrap](infra/terraform/bootstrap/README.md) | Inputs, controls and bootstrap procedure |
 
