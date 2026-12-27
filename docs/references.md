@@ -77,7 +77,7 @@ Checked on 2026-12-22 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | [Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html), AWS | Default and opt-in Regions | Limits of Region validation |
 | [Init](https://developer.hashicorp.com/terraform/cli/commands/init), [state pull](https://developer.hashicorp.com/terraform/cli/commands/state/pull) and [state push](https://developer.hashicorp.com/terraform/cli/commands/state/push) commands, HashiCorp | `-migrate-state`, `-reconfigure`, lineage and serial checks | State migration and reconciliation |
 | [Terraform 1.17.3 backend metadata source](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/workdir/backend_state.go), HashiCorp | `BackendStateFile`, format version 3 | Backend metadata check in the bootstrap runbook. Internal format, so recheck it for each new Terraform release. |
-| [Console command](https://developer.hashicorp.com/terraform/cli/commands/console), HashiCorp | State lock | Lock contention check |
+| [Console command](https://developer.hashicorp.com/terraform/cli/commands/console), HashiCorp | State lock | Earlier lock contention check. Replaced on 2026-12-27, see [below](#aws-bootstrap-issue-13). |
 | [Lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle), HashiCorp | `prevent_destroy` | Limits of deletion protection |
 | [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock), HashiCorp | Version selection and checksums | Provider upgrade |
 | Terraform releases [1.11.0](https://github.com/hashicorp/terraform/releases/tag/v1.11.0) and [1.17.3](https://github.com/hashicorp/terraform/releases/tag/v1.17.3), HashiCorp | S3 native locking, current stable release | Minimum and validated CLI versions |
@@ -104,7 +104,6 @@ Checked on 2026-12-27 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | [Parameter resource source, 6.75.0](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/ssm/parameter.go), HashiCorp | API calls | Actions that Terraform needs for the release record |
 | [Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/), AWS, checked 2026-12-27 | Parameter Store | Standard parameters have no additional charge |
 | [OIDC provider resource](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/iam_openid_connect_provider.html.markdown), HashiCorp | `thumbprint_list` | AWS uses its own trusted authorities for GitHub, so no thumbprint is set |
-| [Sign in for local development](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html), AWS | `aws login`, `credential_process` | Temporary administrator access without access keys |
 | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS | Automatic upgrade | Joining AWS Organizations ends the Free Plan |
 | [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html), AWS | Page availability only | [Account controls](architecture.md#account-controls-managed-by-hand) |
 | [Cost allocation tags](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html), AWS | Page availability only | Tag activation after the first deployment |
@@ -139,6 +138,17 @@ Checked on 2026-12-27 for the [audit](../infra/terraform/audit/) and [platform](
 | [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts), GitHub | `jobs.<job_id>.name` | Plan code in the name of the waiting job |
 | [Scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), GitHub | Default branch, 60 days without activity | Drift check |
 | [Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations), GitHub | YAML anchors | Shared steps in the release workflow |
+
+### AWS bootstrap (Issue #13)
+
+Checked on 2026-12-27 for the corrected [bootstrap guide](../infra/terraform/bootstrap/README.md).
+
+| Source | Section | Use |
+| --- | --- | --- |
+| Terraform 1.17.3 source of the [console arguments](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/arguments/console.go), the [console command](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/console.go) and the [backend operation](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/meta_backend.go), HashiCorp | `ParseConsole`, `Operation` | The console never turns locking on, although its documentation says that it holds the lock. The lock test uses two plans instead. |
+| [OpenTofu issue 4931](https://github.com/opentofu/opentofu/issues/4931), OpenTofu | Report | A migrated state can get a new lineage and serial. It concerns a related tool, not Terraform. No HashiCorp source for this was found, so the guide relies on the result observed in AWS. |
+| [SimulatePrincipalPolicy](https://docs.aws.amazon.com/IAM/latest/APIReference/API_SimulatePrincipalPolicy.html), AWS | Permissions boundary | Denied-access checks |
+| [Repositories API](https://docs.github.com/en/rest/repos/repos#enable-immutable-releases), GitHub | Immutable releases | Turning the setting on and reading it back |
 
 ## Licensing
 

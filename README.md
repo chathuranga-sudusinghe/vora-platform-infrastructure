@@ -7,7 +7,7 @@
 
 VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It provides secure Terraform state storage, automated quality checks, a release pipeline with human approval, audit logging and alerts. Everything is planned for the `v1.0.0` release.
 
-> **No AWS resources are deployed from this repository.** The Terraform stacks and the release pipeline are implemented as code and tested offline. They have not been run against AWS.
+> **Partly deployed.** The `bootstrap` stack runs in AWS since 2026-12-27, see the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks and the release pipeline are implemented as code and tested offline. No release has run.
 >
 > The CI workflow passed on GitHub for [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8).
 
@@ -30,8 +30,9 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 | --- | --- |
 | Implemented | Terraform code for state and plan storage, account checks, GitHub OIDC, pipeline roles, secrets access, audit logging and alerts. GitHub Actions workflows for continuous integration, releases and drift detection, and required status checks on `dev` and `main` |
 | Validated offline | Formatting, configuration validation, mock-provider tests, pipeline tests, runbook tests and security scans. See [testing](#testing-and-validation). |
-| Planned for `v1.0.0` | AWS bootstrap, first deployment and verification in AWS |
-| Deployed | Nothing |
+| Deployed | The `bootstrap` stack, 2026-12-27, with the checks in the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence) |
+| Next | An [early `v0.y.z` release](docs/architecture.md#early-releases) that deploys `audit` and `platform` and tests the pipeline in AWS |
+| Planned for `v1.0.0` | The stable release, after that verification |
 
 ## Implemented capabilities
 
@@ -111,7 +112,7 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 | Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/evidence/issue-7.md#issue-7-integrated-implementation) for the first pull request. |
 | GitHub OIDC, temporary credentials, least-privilege roles and permission boundaries | Implemented as code |
 | Secrets Manager access separated by project and environment | Implemented as code |
-| Human approval of the exact deployment plan, bound by object version and digest | Implemented as code. The GitHub environments do not exist yet. |
+| Human approval of the exact deployment plan, bound by object version and digest | Implemented as code. The GitHub environments are configured. No release has used them. |
 | Audit trail, protected logs and security alerts | Implemented as code |
 
 The Owner controls merges, releases, AWS access and deployment. AI tools assist with engineering under [AGENTS.md](AGENTS.md) and receive no AWS credentials. See [security](docs/security.md) for threats, controls and incident handling. Report vulnerabilities through the private [security policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md), and never include credentials, state or plans in an issue.
@@ -183,10 +184,10 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Current limitations
 
-- Nothing has been run in AWS. Migration, locking and restore steps are documented but untested, and the release pipeline has never run.
+- The release pipeline has never run, so audit logging and alerts do not exist in AWS yet.
 - Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the rule is active but not yet tested.
 - Nine security scan findings on eight resources are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
-- The GitHub environments and the pipeline roles do not exist yet.
+- No GitHub job has used the environments or the pipeline roles yet.
 - The audit role could [weaken audit settings](docs/security.md#limits-of-the-audit-role). Its approval and alerts are the protection.
 - State and saved plans use S3-managed encryption keys. Customer-managed keys are not configured.
 - One AWS account will hold every environment at first, which limits isolation between them.
@@ -194,7 +195,7 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Roadmap
 
-`v1.0.0` is the only planned release. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining work is the AWS bootstrap, the first release and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
+`v1.0.0` is the planned stable release. An early `v0.y.z` release tests the pipeline first. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining work is the first release and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
 
 Networking, containers, Kubernetes, AI/ML infrastructure and multi-account support are [possible future enhancements](docs/roadmap.md#future-enhancements) with no assigned version.
 

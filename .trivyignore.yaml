@@ -2,7 +2,7 @@
 # the audit stack on 2026-12-27. Every entry needs Owner approval, a path, a reason
 # and an expiry date. CI fails again after the date. The approval covers only the
 # resources listed in .github/workflows/ci.yml, not later resources or other
-# projects. Reassess every entry before live AWS deployment.
+# projects. The Owner reassessed every entry before live AWS deployment.
 misconfigurations:
   - id: AWS-0015
     paths:
@@ -13,7 +13,7 @@ misconfigurations:
     paths:
       - infra/terraform/audit/alerts.tf
     expired_at: 2027-06-30
-    statement: Alerts contain no secret. EventBridge needs access in the key policy, and the policy of the AWS-managed key cannot be changed, so encryption needs a customer-managed key.
+    statement: The current stacks and their configuration put no secret value in a message. An approval message can contain the full plan, with the account ID and resource names. EventBridge needs access in the key policy, and the policy of the AWS-managed key cannot be changed, so encryption needs a customer-managed key, which adds a monthly cost. Reconsider before a service with secrets is added.
   - id: AWS-0162
     paths:
       - infra/terraform/audit/trail.tf

@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: implemented as code, not deployed.** The three stacks, the release and drift workflows and the [CI workflow](#continuous-integration) exist and are tested offline. Nothing described here has run in AWS. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
+**Status: partly deployed.** The `bootstrap` stack runs in AWS [since 2026-12-27](evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks and the release and drift workflows are tested offline only. The [CI workflow](#continuous-integration) runs on GitHub. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
 
 ## Scope and ownership
 
@@ -36,8 +36,7 @@ The Owner reported on 2026-12-25 that these controls are set up in the AWS conso
 
 | Control | Status |
 | --- | --- |
-| Root user | MFA on, no access keys |
-| Administrator | One IAM user with MFA and no access keys, with rights from a group. Command-line work uses [temporary credentials](../infra/terraform/bootstrap/README.md#temporary-administrator-access). |
+| Owner access | Kept in the Owner's private record. Command-line work uses [temporary credentials](../infra/terraform/bootstrap/README.md#temporary-aws-access). |
 | Cost | Monthly [budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) with actual and forecast alerts, and [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html). Alerts can arrive late and do not stop spending. |
 
 - **IAM Identity Center** for account access needs AWS Organizations, which [ends the Free Plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). It can follow with a paid plan.

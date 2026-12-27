@@ -1,4 +1,4 @@
-# Issue #13 evidence: pipeline identity and release pipeline
+# Issue #13 evidence: pipeline identity, release pipeline and AWS bootstrap
 
 Work under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13). Current status is in the [adoption record](../adoption.md).
 
@@ -190,7 +190,83 @@ The sixth review, with the fingerprint `f33650b73ccd216e37feb5b892b18575b93ccef9
 ### Limits of the release pipeline evidence
 
 - No release, approval, message, alert or drift check has run on GitHub or in AWS. The first `v0.y.z` release must show a rejected, a failed and a successful run.
-- The GitHub environments do not exist yet. Their protection cannot be tested offline.
+- The GitHub environments did not exist when these checks ran. They were [created later](#aws-bootstrap-evidence) on the same day. Their protection cannot be tested offline.
 - The order of real log delivery, email confirmation and alert forwarding is based on documentation.
 - The audit role [can weaken audit settings](../security.md#limits-of-the-audit-role).
 - Codes, keys, object versions and digests of plans appear in public logs.
+
+## AWS bootstrap evidence
+
+The Owner ran the [guide](../../infra/terraform/bootstrap/README.md#bootstrap-procedure) on 2026-12-27, at `4dd47e4`, with Terraform 1.17.3. Account details stay in the Owner's private record.
+
+| Check | Result |
+| --- | --- |
+| Buckets created and state migrated | Passed |
+| Remote state comparison | **Failed as written.** The migrated state had a new lineage and serial 1. Resources and outputs were identical, S3 held one version, and a plan showed no changes. The Owner accepted the state in S3 as authoritative. |
+| Lock test | **Failed as written**, because `terraform console` [takes no lock](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/arguments/console.go). Passed with two plans: one got the lock and the other failed with `PreconditionFailed`. |
+| Recovery of a recorded version | Passed |
+| Restore drill | Passed in 149 seconds. The bootstrap state did not change. |
+| <a id="github-environments-and-pipeline-roles"></a>GitHub environments and immutable releases | Readback matches the [guide](../../infra/terraform/bootstrap/README.md#create-and-protect-the-environments) |
+| OIDC provider and pipeline roles | Created. The next plan showed no changes. |
+| Denied-access checks with the IAM policy simulator | Passed: 33 checks |
+
+The cause of the new lineage is not confirmed. OpenTofu has a [report of the same effect](https://github.com/opentofu/opentofu/issues/4931).
+
+### Corrections to the guide
+
+After the run, the guide changed the comparison after migration, the lock test, the check of the backend settings, the GitHub setup and the access checks. It also moved the alert test before the approval of `platform`.
+
+| Corrected part | Tested |
+| --- | --- |
+| Comparison after migration, backend settings, lock test and access checks | Offline, with stand-ins for `aws` and `terraform`. Not run in AWS as written. |
+| Three checks that no role can delete a version of a state | Offline only. The run in AWS had 33 checks, and the guide now has 36. |
+| GitHub setup and readback | Run on GitHub with the same requests. Not covered by an offline test. |
+| Alert test before the approval of `platform` | Not run. It needs the first release. |
+
+| Check, run locally on 2026-12-27 on uncommitted changes based on `4dd47e4` | Result |
+| --- | --- |
+| `terraform fmt -check -recursive infra/terraform` | Passed |
+| `python3 -I tests/ci/test_ci.py` | Passed: 78 tests |
+| `python3 -I infra/terraform/bootstrap/tests/runbook/test_runbook.py` | Passed: 43 tests, 16 of them new |
+
+In 30 selected cases, one check or value in the guide was weakened or changed alone, in memory. The runbook tests failed every time, as they should. This does not show that they notice every possible change.
+
+### Review of the bootstrap corrections
+
+Codex reviewed the uncommitted changes on 2026-12-27, with the fingerprint `b3bf19371646ca670b5b05ff1c928a669b73e70ceb8a71073a5cb9cf29d83b5b`. Result: changes required.
+
+| Finding | Correction |
+| --- | --- |
+| High: a space inside a backend setting was not noticed | The settings are compared byte for byte |
+| High: the comparison after migration accepted several versions, and a lower serial with the same lineage | It requires one version, compares that exact version with what Terraform reads, and accepts a lower serial only with a new lineage |
+| Medium: the lock test could pass on another state key | It checks the backend of both checkouts and the path of the lock |
+| Medium: the access checks could pass when incomplete, and did not separate explicit from implicit denials | It requires the exact number and the exact decision. Checks for deleting state versions are added. |
+| Low: offline coverage was overstated and status lines were outdated | Corrected here, in the root README, the architecture and the Terraform guide |
+| Low: the reason for AWS-0095 was too broad, and the approval of `.gitignore` was not recorded | Limited to the current stacks, and recorded |
+
+The second review, with the fingerprint `30293e7631710796f8daa0d76c5bb76fff5d6555b38d1e90d46b7c4651ad621e`, found four of the six findings resolved. Result: changes required.
+
+| Finding | Correction |
+| --- | --- |
+| Medium: a repeated access check could hide a missing one | Repeated and empty lines fail |
+| Medium: the guide described how the Owner signs in | Moved to the Owner's private record |
+| Low: two safeguards had no test, and the text on weakened checks was too broad | Tests added and text limited |
+| Low: status summaries disagreed | They now link to the detailed record, and the first deployment is shown as an early release |
+
+The third review, with the fingerprint `37c21f365d27ec8d9f28290a1e6675f7db8b03cc699109afa1ea828845da504d`, found one blocking point. Result: changes required.
+
+| Finding | Correction |
+| --- | --- |
+| Medium: one access check in the guide could be replaced by another without notice | A test compares the guide with the exact approved set of 36 checks and decisions |
+| Low: the root README called `v1.0.0` the only planned release | Corrected |
+
+The fourth review, with the fingerprint `67af3cbd1f8989a10ba950c250c825caa1bc51a84e3453cda7c028ba6ebcb4fd`, found one blocking point and confirmed that the 36 checks match the guide and the policies. Result: changes required.
+
+| Finding | Correction |
+| --- | --- |
+| Medium: the new test did not compare the account, Region and service of a resource | It compares complete resource names (ARNs). The stand-in for `aws` also rejects a role in another account. |
+
+### Limits of the bootstrap evidence
+
+- The denied-access checks are simulated. No job from another branch has tried to use a role, and the OIDC subject has not been compared with a real token.
+- No release has run.

@@ -10,6 +10,7 @@ the documented behavior that the runbook relies on, not AWS itself.
 import json
 import os
 import sys
+import time
 
 METADATA = ".terraform/terraform.tfstate"
 
@@ -54,6 +55,22 @@ def find(**wanted):
 
 
 def aws(args):
+    if args[:2] == ["iam", "simulate-principal-policy"]:
+        prefix = f"arn:aws:iam::{os.environ['ACCOUNT_ID']}:role/vora-platform-"
+        role = option(args, "--policy-source-arn").removeprefix(prefix)
+        if role not in ("plan", "audit", "deploy"):
+            unsupported()
+        request = f"{role} {option(args, '--action-names')}"
+        log(f"aws simulate {request} {option(args, '--resource-arns')}")
+        if os.environ.get("FAKE_SIMULATOR_FAILS"):
+            sys.exit(254)
+        request += " " + option(args, "--resource-arns")
+        for decision in ("allowed", "implicitDeny"):
+            if request in os.environ.get("FAKE_" + decision, "").split(","):
+                print(decision)
+                return
+        print(os.environ.get("FAKE_DECISION", "explicitDeny"))
+        return
     if args[0] != "s3api" or option(args, "--expected-bucket-owner") != os.environ["ACCOUNT_ID"]:
         unsupported()
     operation, key = args[1], option(args, "--key")
@@ -99,8 +116,36 @@ def init(args):
         "backend": {"type": "s3", "hash": 1, "config": config},
     })
     if "-migrate-state" in args:
-        with open("terraform.tfstate", encoding="utf-8") as file:
-            put(config["key"], file.read())
+        # Terraform 1.17.3 stored a new lineage and serial 1 when it migrated into an
+        # empty key, as observed in AWS on 2026-12-27.
+        put(config["key"], json.dumps({**load("terraform.tfstate"), "lineage": "MIGRATED", "serial": 1}))
+
+
+def plan(args):
+    log("terraform plan")
+    # As in S3, each state key has its own lock.
+    path = "local"
+    if os.path.exists(METADATA):
+        config = load(METADATA)["backend"]["config"]
+        path = f"{config['bucket']}/{os.environ.get('FAKE_LOCK_KEY') or config['key']}"
+    lock = os.environ["FAKE_LOG"] + "." + path.replace("/", "_")
+    if not os.environ.get("FAKE_NO_LOCK"):
+        try:
+            os.mkdir(lock)
+        except FileExistsError:
+            reason = os.environ.get("FAKE_LOCK_ERROR", "PreconditionFailed")
+            print(f"Error: Error acquiring the state lock\n{reason}\nLock Info:\n  Path:      {path}\n  Operation: plan")
+            sys.exit(1)
+    time.sleep(float(os.environ.get("FAKE_PLAN_SECONDS", "0")))
+    if not os.environ.get("FAKE_NO_LOCK"):
+        os.rmdir(lock)
+    if os.environ.get("FAKE_NEW_VERSION"):
+        put(os.environ["KEY"], os.environ["FAKE_NEW_VERSION"])
+    if os.environ.get("FAKE_LOCK_REMAINS"):
+        put(os.environ["KEY"] + ".tflock", "")
+    # Only the last plan of the lock test can ask for input.
+    last = "FAKE_PLAN_EXIT" if "-input=false" in args else "FAKE_LAST_PLAN_EXIT"
+    sys.exit(int(os.environ.get(last) or os.environ.get("FAKE_PLAN_EXIT", "0")))
 
 
 def terraform(args):
@@ -114,7 +159,7 @@ def terraform(args):
     elif args == ["state", "pull"]:
         if os.environ.get("FAKE_PULL_FAILS"):
             sys.exit(1)
-        print(find(Key=state_key(), IsLatest=True)["body"])
+        print(os.environ.get("FAKE_PULL") or find(Key=state_key(), IsLatest=True)["body"])
     elif args == ["state", "list"]:
         print("aws_s3_bucket.terraform_state")
     elif args[0] == "apply":
@@ -125,8 +170,7 @@ def terraform(args):
     elif args == ["output", "-raw", "revision"]:
         print(os.environ.get("FAKE_OUTPUT") or find(Key=state_key(), IsLatest=True)["body"], end="")
     elif args[0] == "plan":
-        log("terraform plan")
-        sys.exit(int(os.environ.get("FAKE_PLAN_EXIT", "0")))
+        plan(args)
     else:
         unsupported()
 
