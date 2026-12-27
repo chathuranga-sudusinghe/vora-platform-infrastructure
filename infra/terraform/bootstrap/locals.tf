@@ -9,6 +9,9 @@ locals {
 
   terraform_plan_bucket = "${var.plan_bucket_prefix}-${var.aws_account_id}-${var.aws_region}-an"
 
+  # Created by the audit stack, which uses the same name.
+  audit_log_bucket = "vora-audit-logs-${var.aws_account_id}-${var.aws_region}-an"
+
   # Start of IAM, trail, rule and topic names.
   name_prefix = "vora-${var.project}"
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: target design.** The state storage in the `bootstrap` stack and the [CI workflow](#continuous-integration) are implemented as code and tested offline. Nothing described here is deployed. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
+**Status: implemented as code, not deployed.** The three stacks, the release and drift workflows and the [CI workflow](#continuous-integration) exist and are tested offline. Nothing described here has run in AWS. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
 
 ## Scope and ownership
 
@@ -28,11 +28,11 @@ Project-specific exceptions must be justified, reviewed and approved without sil
 
 The foundation starts in one new AWS account in `ap-south-1`. Account ID, region and environment are inputs, so later accounts need configuration and not redesign. Until accounts are separated, one account contains every environment and limits isolation between them.
 
-The platform can be used on the AWS Free Plan or a paid plan. Before each deployment, the Owner confirms that the current plan provides the AWS services it needs. Free Plan accounts [close when the plan expires](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) or when its credits run out. The Owner upgrades before either happens.
+The platform can be used on the AWS Free Plan or a paid plan. The account needs the advanced AWS features, because accounts from the [new sign-up experience](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) support no multi-Region or cross-Region features. The Owner confirmed on 2026-12-27 that this account was created with the advanced sign-up. Before each deployment, the Owner confirms that the current plan provides the AWS services it needs. Free Plan accounts [close when the plan expires](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) or when its credits run out. The Owner upgrades before either happens.
 
 ### Account controls managed by hand
 
-The Owner reported on 2026-12-25 that these controls are set up in the AWS console. They are not verified here. Terraform does not import, change or duplicate them, so the pipeline cannot weaken the Owner's access or cost alerts, and the alert address stays out of state.
+The Owner reported on 2026-12-25 that these controls are set up in the AWS console. They are not verified here. Terraform does not import, change or duplicate them, so the pipeline cannot weaken the Owner's access or cost alerts.
 
 | Control | Status |
 | --- | --- |
@@ -47,10 +47,11 @@ The Owner reported on 2026-12-25 that these controls are set up in the AWS conso
 
 | Stack | Contents | Applied by |
 | --- | --- | --- |
-| `bootstrap` | State and plan storage, OIDC provider, pipeline roles and their permission boundary, secrets access, and audit logging and alerts (both planned) | Repository owner, with temporary credentials |
-| `platform` | Release record at first, then shared services as they are approved | Approved release pipeline, automatically after approval |
+| `bootstrap` | State and plan storage, OIDC provider, pipeline roles and their permission boundaries, the role that forwards alerts, and secrets access | Repository owner, with temporary credentials |
+| `audit` | CloudTrail trail, protected log bucket, alert rules and the alert topic | Release pipeline, after its own approval |
+| `platform` | Release record at first, then shared services as they are approved | Release pipeline, after its own approval |
 
-Keeping identity, audit logging and alerts in `bootstrap` prevents the pipeline from increasing its own permissions or weakening the controls that watch it. The Owner applies these changes by hand. The release record is one parameter with the deployed version. It lets the complete pipeline run in AWS without risk to other resources. Each new service [adds its own permissions](../infra/terraform/bootstrap/README.md#adding-a-service-to-the-pipeline). A module is added when a second stack or project needs the same capability.
+Keeping identity in `bootstrap` prevents the pipeline from increasing its own permissions. The Owner applies these changes by hand. Auditing has its own stack, role and approval, because the role that deploys `platform` must not control what watches it. No resource outside `audit` can be changed with the audit role. The release record is one parameter with the deployed version. It lets the complete pipeline run in AWS without risk to other resources. Each new service [adds its own permissions](../infra/terraform/bootstrap/README.md#adding-a-service-to-the-pipeline). A module is added when a second stack or project needs the same capability.
 
 The state bucket is named `<prefix>-<account-id>-<region>-an` in the [account regional namespace](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html). State keys follow one pattern:
 
@@ -69,23 +70,25 @@ flowchart LR
     PR["Pull request to dev<br/>offline checks"] --> Main["Reviewed release PR<br/>dev to main"]
     Main --> Release["Stable GitHub release"]
     Release --> Verify["Verify version,<br/>tag and commit"]
-    Verify --> Plan["Create plan<br/>read-only role"]
-    Plan --> Gate{"Human approval<br/>of exact plan"}
+    Verify --> Audit["audit stack<br/>plan, approval, apply"]
+    Audit --> Logs["Check log delivery<br/>and alert address"]
+    Logs --> Plan["Plan platform<br/>plan role"]
+    Plan --> Gate{"Owner approves<br/>exact plan"}
     Gate -->|Approved| Apply["Apply saved plan<br/>deploy role"]
-    Gate -->|Rejected| Stop["Stop, no change"]
-    Apply --> Check["Health checks and<br/>follow-up plan"]
-    Check -->|Pass| Done["Record deployment"]
-    Check -->|Fail| Incident["Alert and<br/>open incident"]
+    Gate -->|Rejected| Report
+    Apply --> Check["Check release record<br/>and follow-up plan"]
+    Check --> Report["Private message<br/>with the result"]
 ```
 
 1. **Pull request.** Formatting, validation, mock tests, workflow linting, secret scanning and configuration scanning run without AWS access.
-2. **Candidate plan.** Before a release, an authorized person can start a plan for the reviewed commit. It uses the read-only role and changes nothing.
-3. **Release.** Publishing a stable `vX.Y.Z` release starts deployment. Prereleases and commits outside `main` are rejected.
-4. **Plan and approval.** The pipeline stores the saved plan privately and shows only its SHA-256 digest and resource counts. The approver reviews the full plan using temporary AWS access.
-5. **Apply.** The deploy role checks the digest and applies that exact plan. Only [one deployment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) runs at a time.
-6. **Verification.** Health checks and a follow-up plan must pass before the deployment is recorded as successful.
+2. **Release.** Publishing a stable `vX.Y.Z` release starts the [release workflow](../.github/workflows/release.yml). Prereleases and commits outside `main` are rejected.
+3. **Audit.** The pipeline plans the `audit` stack. If it changes, the Owner approves and the pipeline applies that plan. It then waits up to 20 minutes for working log delivery and a confirmed alert address.
+4. **Platform plan.** The pipeline stores the saved plan privately, shows only its code, SHA-256 digest, storage key, object versions and resource counts, and sends the Owner a private message with the full plan, or with its place if the message would be too long.
+5. **Approval.** The Owner reads the plan in the message, or in the plan bucket if no message arrived, checks that the waiting job shows the same plan code, and [approves or rejects](../infra/terraform/bootstrap/README.md#approve-a-plan) it.
+6. **Apply.** The apply job downloads that exact object version, checks the digest and applies it. Only [one release](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) runs at a time.
+7. **Verification and result.** A follow-up plan must show no changes and the release record must match. The run shows the result, and the pipeline sends it to the Owner, also after a failure or rejection. Only GitHub shows a release that failed step 2.
 
-A failed deployment stops and raises an alert. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically. See [ADR 0003](decisions/0003-release-delivery.md).
+A failed deployment stops and sends a message. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically, although an approved plan can contain a deletion. The audit role has no permission to delete audit resources, so the Owner makes that kind of change by hand. See [ADR 0003](decisions/0003-release-delivery.md).
 
 ### Synchronizing main into dev
 
@@ -155,12 +158,12 @@ Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioni
 
 | Capability | v1.0.0 design |
 | --- | --- |
-| Audit | CloudTrail management events in a protected bucket with [log file validation](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) |
-| Monitoring | Alerts for pipeline failure, privileged role use, root sign-in and changes to audit or state controls |
-| Drift detection | Scheduled [read-only check](https://developer.hashicorp.com/terraform/cli/commands/plan). It reports drift and never corrects it. See [ADR 0006](decisions/0006-scheduled-drift-detection.md). |
-| Error reporting | Private notification with severity, release, stage and next action. Public output contains status only. |
+| Audit | CloudTrail management events of every Region in a protected bucket with [log file validation](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html), kept for one year |
+| Monitoring | [Email alerts](security.md#monitoring-and-incidents) for root activity, use of the audit and deploy roles, and changes to identities, auditing, alerts and the state, plan and log buckets |
+| Drift detection | Daily [read-only check](../.github/workflows/drift.yml) against the deployed release. It reports drift and never corrects it. See [ADR 0006](decisions/0006-scheduled-drift-detection.md). |
+| Error reporting | Private message with the release and the result of each stage. The private log has the details, and public output contains status only. |
 | Cost | [Budget and anomaly alerts managed by hand](#account-controls-managed-by-hand), required cost tags and a monthly review |
-| Deployment record | Release, commit, plan digest, approver, result and verification time |
+| Deployment record | The deployed version in AWS. The workflow run keeps the commit, plan digest, approver, result and time. |
 | Recovery | State bucket versioning, a tested state restore, and bootstrap rebuild from code |
 
 **Recovery target:** restore the state within one working day and lose at most the latest change. The Owner set it on 2026-12-27. It has not been tested. Alert contacts and budget values stay in the Owner's private record.
@@ -189,12 +192,12 @@ Phase 1 is complete when a search for the retired account ID finds nothing in th
 | 1. Clean configuration | No retired AWS values; stack accepts any approved account | Empty search result; offline tests pass |
 | 2. Continuous integration | Required checks and branch and tag protection | A failing check and a direct push are both blocked |
 | 3. Publication | Repository is public after the publication gate | Scan results, review record and control readback |
-| 4. AWS bootstrap | State, audit trail and alerts in the new account, then OIDC and roles | Reviewed plan, state restore test, audit log delivery check, synthetic alert and denied-access tests |
-| 5. Release pipeline | Approved releases deploy automatically | Rejected, failed and successful runs with a matching plan digest |
+| 4. AWS bootstrap | State storage in the new account, then protected GitHub environments, OIDC and roles | Reviewed plan, state restore test and denied-access tests |
+| 5. Release pipeline | Approved releases deploy `audit`, then `platform` | Audit log delivery check, synthetic alert, and rejected, failed and successful runs with a matching plan digest |
 | 6. Operations | Drift and cost controls | Detected test drift and budget notification |
 | 7. v1.0.0 | Stable release | Review by a different AI tool, Owner approval of the exact release candidate, and closed acceptance criteria |
 
-The audit trail comes before the release pipeline, so that the first deployment is recorded and [alerts based on CloudTrail events](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html) can work.
+The `audit` stack comes before `platform` in every release, so that changes to `platform` are recorded and [alerts based on CloudTrail events](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html) can work. The creation of the roles and of the trail itself happens before any trail exists. CloudTrail [event history](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html) keeps those events for 90 days.
 
 Publication comes before AWS deployment because GitHub enforces [required environment reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) only on public repositories under the Free, Pro and Team plans.
 

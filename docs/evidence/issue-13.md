@@ -1,4 +1,4 @@
-# Issue #13 evidence: pipeline identity and plan storage
+# Issue #13 evidence: pipeline identity and release pipeline
 
 Work under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13). Current status is in the [adoption record](../adoption.md).
 
@@ -15,7 +15,7 @@ The checks ran locally on 2026-12-27 with Terraform 1.17.3 and AWS provider 6.75
 | `actionlint` on the CI workflow | Passed |
 | `trivy config` with the accepted exceptions | Passed. Without them it reports only AWS-0089 and AWS-0132 on the state and plan buckets. |
 | Account IDs, access keys, email addresses and private keys in changed files | None found. Account IDs are synthetic. |
-| Terraform 1.11.0 | Not run locally. CI runs it. |
+| Terraform 1.11.0 | Not run locally. Passed later in CI for [pull request #16](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/16). |
 
 ### Deliberate weakening
 
@@ -76,12 +76,109 @@ Codex then inspected all 45 files, with the fingerprint `482f2898f03eabfdb6cfcad
 | Plan expiry was described as exact | Wording corrected and source added |
 | The Trivy check link could not be opened | Not confirmed. The link returned status 200 on 2026-12-27 and is unchanged. |
 
-Suggestions to reduce duplication and shorten the documents are left for a later change. The review of the final version is pending and belongs in the pull request.
+Suggestions to reduce duplication and shorten the documents are left for a later change.
 
-For the release pipeline, Codex also suggested binding approval to the exact plan object version and its digest. This is open.
+For the release pipeline, Codex also suggested binding approval to the exact plan object version and its digest. The [release pipeline](#release-pipeline-validation-evidence) does this.
+
+### Merge
+
+| Item | Record |
+| --- | --- |
+| Pull request | [#16](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/16) |
+| Reviewed revision | `5007919c1cf37fba0d0b7cf82dbbfa4157ca58db` |
+| Codex result | No blocking findings, as reported by the Owner |
+| Checks | Passed in CI, including Terraform 1.11.0, as reported by the Owner |
+| Merge | `8bfc7189f073afe2081b95b8931a27bb3a5ebaa8` in `dev` |
 
 ### Limits
 
 - Mock tests do not show how AWS evaluates the policies. The [denied-access checks](../../infra/terraform/bootstrap/README.md#github-access) in the new account are pending.
-- The deploy role's permissions were written before the `platform` stack exists. They may need changes when that stack is planned.
+- The deploy role's permissions were written before the `platform` stack existed. The mock tests of the release pipeline cannot show whether AWS needs more.
 - The OIDC subject has not been compared with a real token.
+
+## Release pipeline validation evidence
+
+The checks ran locally on 2026-12-27 with Terraform 1.17.3 and AWS provider 6.75.0, on uncommitted changes based on `8bfc718`, after the [review corrections](#review-of-the-release-pipeline). The provider and the AWS CLI are replaced by stand-ins. **Nothing was created in AWS, no workflow ran, and no AWS credential was used.**
+
+| Check | Result |
+| --- | --- |
+| `terraform fmt -check -recursive infra/terraform` | Passed |
+| `python3 -I tests/ci/terraform_checks.py` | Passed: 56 Terraform tests, 42 in `bootstrap`, 9 in `audit` and 5 in `platform` |
+| `python3 -I tests/ci/test_ci.py`, which includes the [pipeline tests](../../tests/ci/test_pipeline.py) | Passed: 78 tests |
+| `python3 -I infra/terraform/bootstrap/tests/runbook/test_runbook.py` | Passed: 27 tests |
+| `actionlint` on all three workflows | Passed |
+| `trivy config` with the accepted exceptions | Passed. Without them it reports exactly the nine [accepted findings](../adoption.md#accepted-scan-findings). |
+| `gitleaks dir` | No leaks found in the working folder |
+| Terraform 1.11.0 | Not run locally. CI runs it. |
+
+### Weakening the release pipeline
+
+Each change was made alone, on a temporary copy or in memory.
+
+| Part | Changes | Result |
+| --- | --- | --- |
+| Terraform: trust, role policies, boundaries, log bucket, trail, alert rules, topic and forwarder | 41 | Tests failed every time |
+| Pipeline commands and workflows: plan binding, approvals, order, privacy of the output, delivery check, drift and messages | 31 | Tests failed for 30. One change, ignoring a stopped trail, was not noticed. The two tests were corrected and now fail for it. |
+| Review corrections: plan text version, version IDs, subscription, delivery age, first deployment, report job and alert rules | 22 | Tests failed every time |
+| Second review corrections: plan code, plan in the message, version IDs and drift message | 18 | Tests failed every time |
+| Third review corrections: message size and plan code | 9 | Tests failed every time |
+| Fourth review corrections: time limit for messages | 4 | Tests failed every time |
+
+The permission boundaries have 5,509 (`audit`), 4,676 (`plan`) and 2,842 (`deploy`) characters. The [limit is 6,144](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html).
+
+### Review of the release pipeline
+
+Codex reviewed the uncommitted changes on 2026-12-27, with the fingerprint `7f3a0a32fb727429b6288745361e66d4caeb2eb40f6fb208bed3654dde54283c`. Result: changes required, with ten findings. The Owner approved the corrections below.
+
+| Finding | Correction |
+| --- | --- |
+| High: the Owner could read another plan text than the one that belongs to the applied plan | The run and the message name its exact object version. The second review completed this. |
+| High: a release that fails the first check still got AWS credentials | The report job runs only after that check has passed |
+| Valid S3 version IDs were refused | The accepted characters were widened. The second review completed this. The digest check is unchanged. |
+| A queued release can be cancelled | Documented, not changed. actionlint 1.7.12 rejects the longer queue setting. |
+| Root alerts missed read-only events | A separate rule matches every management event of the root user |
+| The audit check accepted an old delivery or another subscriber | The drift check limits the age to two days, and both checks read the Owner's own subscription |
+| The drift check failed before the first deployment | It skips only while the record and the `platform` state are both missing |
+| Plan retention was described as a deadline | Wording corrected |
+| The privacy text was too broad | It now lists what is public and what is masked |
+| The account type can block multi-Region features | Added as a prerequisite. The Owner confirmed the advanced sign-up. |
+
+Codex reviewed the corrected version on the same day, with the fingerprint `f3bad717bd0d4d7ace8b83805bf0ec56d805c4cffb0a43f69d59a8a9e2b58123`. Six findings were resolved and four partly resolved. Result: changes required, with one new finding. The Owner approved the corrections and asked for automation with a human decision instead of manual steps.
+
+| Finding | Correction |
+| --- | --- |
+| High: after a re-run, a message from an earlier attempt could be read for the plan that waits now | The pipeline puts the same plan code in the message and in the name of the waiting job. The message now contains the full plan if it fits, so it need not be fetched from AWS. |
+| Version IDs outside ASCII were refused | Every printable, single-line UTF-8 ID of up to 1,024 bytes is accepted |
+| The queue text promised too much | It now says that the last run to join the queue is kept, and covers re-runs |
+| Two documents and two file headers missed public plan details | Plan code, key and object versions added |
+| New: a failed state lookup stopped the drift check without a message | Both lookups use the same message. The skip before the first deployment is unchanged. |
+
+The third review, with the fingerprint `9461204ece0e4822900b6cde86b2555ee0fe0505fb9363f82023d628828b2567`, found three points resolved and three open. Result: changes required. The Owner approved the corrections, and approved in advance the correction of later blocking findings in the same files.
+
+| Finding | Correction |
+| --- | --- |
+| A long list of changes could make the message too large and stop the release before the approval | The limit covers the complete message. A longer one is replaced by a short one, and a message that cannot be sent never stops the release. |
+| Two plans could share the eight characters of the code | The code also has the number of the attempt |
+| A newer release does not always contain the earlier ones | The text now says that each run deploys the commit of its own tag |
+
+The fourth review, with the fingerprint `d33cdd86013b85a0b3f9cef1ada524d1b42af460b0be6bbf1ecf16e5d9498499`, found two points resolved and two partly resolved. Result: changes required. The corrections follow the Owner's advance approval.
+
+| Finding | Correction |
+| --- | --- |
+| A message service that does not answer could use up the time of the plan job | The pipeline waits at most 60 seconds, shows a warning and continues |
+| The approval text assumed that every message arrives and that every re-run changes the code | It now covers a missing message and a partial re-run that keeps its plan and code |
+
+The fifth review, with the fingerprint `0dd04266c59c19e06e8867975ee82096747653d4681df52df70cce1513e373e7`, confirmed the time limit and found two wrong statements. Result: changes required. A sixth review is pending.
+
+| Finding | Correction |
+| --- | --- |
+| The guide said that only the first approval can need the plan bucket | Removed. The guide, the architecture and the security guide now cover a missing message. |
+| After a timeout, the warning said that no message was sent, which the pipeline cannot know | The warning says that delivery is not confirmed. The success line says only that Amazon SNS accepted the message. |
+
+### Limits of the release pipeline evidence
+
+- No release, approval, message, alert or drift check has run on GitHub or in AWS. The first `v0.y.z` release must show a rejected, a failed and a successful run.
+- The GitHub environments do not exist yet. Their protection cannot be tested offline.
+- The order of real log delivery, email confirmation and alert forwarding is based on documentation.
+- The audit role [can weaken audit settings](../security.md#limits-of-the-audit-role).
+- Codes, keys, object versions and digests of plans appear in public logs.

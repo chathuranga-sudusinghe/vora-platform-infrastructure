@@ -31,9 +31,9 @@ output "terraform_plan_bucket_name" {
   value       = aws_s3_bucket.terraform_plans.bucket
 }
 
-output "platform_state_key" {
-  description = "State key that the pipeline roles can use."
-  value       = local.platform_state_key
+output "pipeline_state_keys" {
+  description = "State key of each stack that the pipeline deploys."
+  value       = local.pipeline_state_keys
 }
 
 output "github_environments" {
