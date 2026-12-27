@@ -1,7 +1,14 @@
-# Use only after vora-terraform-state-543828674554 exists.
-bucket       = "vora-terraform-state-543828674554"
-key          = "vora-platform/bootstrap/terraform.tfstate"
-region       = "ap-south-1"
-encrypt      = true
-use_lockfile = true
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
 
+# Copy to backend.tfbackend, which Git ignores, and replace every <placeholder>.
+# For the bootstrap stack, generate the file instead:
+#   terraform output -raw bootstrap_backend_config > backend.tfbackend
+# Do not add credentials. Terraform stores backend settings in .terraform/ and
+# in saved plans.
+bucket              = "vora-terraform-state-<account-id>-<region>-an"
+key                 = "<project>/<environment>/<stack>/terraform.tfstate"
+region              = "<region>"
+encrypt             = true
+use_lockfile        = true
+allowed_account_ids = ["<account-id>"]

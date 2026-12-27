@@ -1,0 +1,35 @@
+# Trivy findings accepted by the Owner: main.tf on 2026-12-23, plan_storage.tf and
+# the audit stack on 2026-12-27. Every entry needs Owner approval, a path, a reason
+# and an expiry date. CI fails again after the date. The approval covers only the
+# resources listed in .github/workflows/ci.yml, not later resources or other
+# projects. The Owner reassessed every entry before live AWS deployment.
+misconfigurations:
+  - id: AWS-0015
+    paths:
+      - infra/terraform/audit/trail.tf
+    expired_at: 2027-06-30
+    statement: ADR 0002 starts with S3-managed keys, which encrypt the log files.
+  - id: AWS-0095
+    paths:
+      - infra/terraform/audit/alerts.tf
+    expired_at: 2027-06-30
+    statement: The current stacks and their configuration put no secret value in a message. An approval message can contain the full plan, with the account ID and resource names. EventBridge needs access in the key policy, and the policy of the AWS-managed key cannot be changed, so encryption needs a customer-managed key, which adds a monthly cost. Reconsider before a service with secrets is added.
+  - id: AWS-0162
+    paths:
+      - infra/terraform/audit/trail.tf
+    expired_at: 2027-06-30
+    statement: EventBridge raises the alerts, so a second copy in CloudWatch Logs is not needed yet.
+  - id: AWS-0132
+    paths:
+      - infra/terraform/audit/trail.tf
+      - infra/terraform/bootstrap/main.tf
+      - infra/terraform/bootstrap/plan_storage.tf
+    expired_at: 2027-06-30
+    statement: ADR 0002 starts with S3-managed keys. Customer-managed keys follow when separate key control is justified.
+  - id: AWS-0089
+    paths:
+      - infra/terraform/audit/trail.tf
+      - infra/terraform/bootstrap/main.tf
+      - infra/terraform/bootstrap/plan_storage.tf
+    expired_at: 2027-06-30
+    statement: Access logs would need another log bucket with the same finding. CloudTrail records changes to the buckets.
