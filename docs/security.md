@@ -1,6 +1,6 @@
 # Security
 
-**Status: implemented as code, not deployed.** No control below has been verified in AWS. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md) show what is tested. Alignment with a standard is not certification.
+**Status: partly deployed.** State storage, the GitHub environments and the pipeline roles exist since 2026-12-27. The audit trail, the alerts and the first release do not exist yet. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md#aws-bootstrap-evidence) show what is tested and what was checked in AWS. Alignment with a standard is not certification.
 
 Report vulnerabilities through the [private reporting policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md).
 
@@ -32,7 +32,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 
 | Identity | Access | Used by |
 | --- | --- | --- |
-| Owner administration | Temporary, with multi-factor authentication | Bootstrap, recovery and plan review |
+| Owner access | Temporary credentials, protected with multi-factor authentication | Bootstrap, recovery and plan review |
 | Plan role | Read the state and settings of `audit` and `platform`, hold the state lock, store plans and private logs, and send pipeline messages. It sees the names of audit log files, not their contents. | Plan, check, report and drift jobs |
 | Audit role | Change only `audit` resources, within its own permission boundary. It cannot read log files. | Approved audit job |
 | Deploy role | Change only `platform` resources, within its own permission boundary. It has no access to audit logs, the trail, alerts or bucket settings. | Approved platform job |
@@ -49,13 +49,22 @@ The boundaries use explicit denials for storage and other services, because a [r
 
 AWS compares the complete subject, so a wrong value stops the sign-in and gives no access. The first plan job confirms it with a real token.
 
+### Possible later identities
+
+None of these exists. The Owner approved this list as guidance on 2026-12-27. Creating one needs a reviewed change with its own approval, and each uses temporary credentials.
+
+| Identity | Access | Add it when |
+| --- | --- | --- |
+| Read-only role | View settings, without state, plans, log files or secrets | Someone must inspect the account without being able to change it |
+| Billing role | View costs and manage budgets | Another person reviews costs |
+| Security auditor role | Read the audit logs and security settings, without changing them | A reviewer who does not deploy must inspect the logs |
+| Project role | Deploy one project, with access only to its own state prefix, secrets and resources | A project deploys to this account. It is created with that project. |
+
+Every person gets their own identity. Identities and credentials are never shared.
+
 ### Limits of the audit role
 
 The audit role must be able to change audit settings, so it could weaken them: redirect the trail, turn off an alert rule, shorten retention, change the log bucket or topic policy, or add a dead-letter queue, which [`events:TargetArn`](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) does not cover. Read every audit plan before approving it. An alert reports each use of the role, but a change to alerting could stop later alerts.
-
-### Root user
-
-The root user is protected with multi-factor authentication, has no access keys and is not used for routine work.
 
 ## Secrets
 
@@ -70,9 +79,9 @@ The root user is protected with multi-factor authentication, has no access keys 
 ## Repository and workflow controls
 
 - `dev` and `main` require a pull request, resolved conversations and passing checks. Force pushes and deletion are blocked.
-- Release tags cannot be moved or deleted, and only the Owner can create them. This matters because a release runs the workflow file of its own tag. Releases must use GitHub's [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). Confirm that the setting is enabled before the first release.
+- Release tags cannot be moved or deleted, and only the Owner can create them. This matters because a release runs the workflow file of its own tag. Releases must use GitHub's [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). The setting is enabled since 2026-12-27.
 - Workflow tokens are read-only by default. Only jobs that assume a role receive `id-token: write`.
-- Environments accept only approved tags or branches. Applying a plan requires a reviewer and administrators cannot bypass the rule. The Owner must [create and protect them](../infra/terraform/bootstrap/README.md#github-access) first, because a workflow that names a missing environment [creates it without protection](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+- Environments accept only approved tags or branches. Applying a plan requires a reviewer and administrators cannot bypass the rule. The Owner [created and protected them](../infra/terraform/bootstrap/README.md#github-access) before the AWS roles, because a workflow that names a missing environment [creates it without protection](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 - Before merge, a different AI tool that took no part in the implementation reviews every pull request, checks pass and the Owner approves. See the [review policy](adoption.md#review-policy).
 
 ## Monitoring and incidents

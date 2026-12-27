@@ -236,7 +236,7 @@ GitHub reported success for the secret scan in the push run but still listed its
 
 | Review of `d012093` | Time on 2026-12-23 | Outcome |
 | --- | --- | --- |
-| `vora-admin` | 10:04 UTC, before the merge | Approved. This account is the author of both commits, so the approval does not count as independent review. |
+| Author of the commits | 10:04 UTC, before the merge | Approved. An author's approval does not count as independent review. |
 | `rasiniyashodara` | 10:20 UTC, after the merge | Approved with follow-ups and no blocking issues. The Owner confirmed on 2026-12-24 that this reviewer had no part in the implementation, is competent and was designated by the Owner. |
 
 The follow-ups were to verify enforcement of the quality gate, resolve the [accepted scan findings](../adoption.md#accepted-scan-findings) before they expire, validate AWS deployment and state recovery before production use, and consider tests for failures of external dependencies and the Terraform Registry. The [enforcement results](../adoption.md#enforcement-results) cover the first one. The others remain open.

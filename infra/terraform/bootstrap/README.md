@@ -2,7 +2,7 @@
 
 Creates the shared base of the platform: the S3 bucket for Terraform state, a private bucket for saved plans, a policy that separates secrets by project, a role that forwards alerts, and, once the [repository is set](#github-access), the GitHub OIDC provider and pipeline roles. The decisions are in [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
 
-**Status:** implemented and tested offline. It has not been run against AWS.
+**Status:** the bootstrap procedure, the environments and the pipeline roles were completed in AWS on 2026-12-27. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists the results. No release has run yet.
 
 > **Use a fresh clone.** Never run this stack in a folder that holds `.terraform/`, state or plan files from another AWS account. Terraform could contact that backend or offer to migrate its state.
 
@@ -60,11 +60,11 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 | Secrets policy | A role reads only `<project>/<environment>/` secrets that match its own tags | Policy mock-tested |
 | Default tags | Applies the platform tags | Tag values mock-tested, provider setting inspected |
 
-**No control has been verified in AWS.** The tests for [state](tests/bootstrap.tftest.hcl), [plans](tests/plan_storage.tftest.hcl) and [identity](tests/identity.tftest.hcl) use a mock provider and show what the configuration requests, not how AWS responds.
+The table shows the offline tests. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists which controls were also checked in AWS. The tests for [state](tests/bootstrap.tftest.hcl), [plans](tests/plan_storage.tftest.hcl) and [identity](tests/identity.tftest.hcl) use a mock provider and show what the configuration requests, not how AWS responds.
 
-The [runbook tests](tests/runbook/test_runbook.py) run the guide's state comparison, backend metadata, key status, recovery, migration and restore drill commands. They use synthetic state and [stand-ins](tests/runbook/fake_cli.py) for `aws` and `terraform`. A change to a tested command block needs a matching test. Run them as described in [checks](../README.md#checks).
+The [runbook tests](tests/runbook/test_runbook.py) run the guide's state comparison, backend metadata, key status, recovery, migration, lock test, restore drill and access check commands. They use synthetic state and [stand-ins](tests/runbook/fake_cli.py) for `aws` and `terraform`. A change to a tested command block needs a matching test. Run them as described in [checks](../README.md#checks).
 
-The two deletion settings act only within Terraform. Removing the resource from the configuration also removes `prevent_destroy`, and neither setting stops a person or role with enough AWS permissions from deleting objects, versions or an empty bucket. The pipeline roles have no such permission for the state bucket. The Owner's administrator access does.
+The two deletion settings act only within Terraform. Removing the resource from the configuration also removes `prevent_destroy`, and neither setting stops a person or role with enough AWS permissions from deleting objects, versions or an empty bucket. The pipeline roles have no such permission for the state bucket. The Owner's access does.
 
 ## Backend lifecycle
 
@@ -80,34 +80,27 @@ In a live checkout, `backend.tf` shows as modified because the template replaces
 
 ## Bootstrap procedure
 
-Only the repository owner performs these steps, in the approved AWS bootstrap phase. **They have not been run against AWS.** Creating the bucket, migrating state, writing drill objects and deleting recovery copies each need separate authorization.
+Only the repository owner performs these steps, in the approved AWS bootstrap phase. They were run once, on 2026-12-27, and parts of this guide were corrected afterwards. The [evidence](../../../docs/evidence/issue-13.md#corrections-to-the-guide) shows how each corrected part was tested. Creating the bucket, migrating state, writing drill objects and deleting recovery copies each need separate authorization.
 
-Before starting, confirm that the account has the advanced AWS features. Accounts from the [new sign-up experience](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) support no multi-Region or cross-Region features, which the audit trail and the alerts need. Also confirm the new account, Region, budget alert and [temporary administrator access](#temporary-administrator-access). Also confirm that the Owner has reassessed the [accepted scan findings](../../../docs/adoption.md#accepted-scan-findings) on encryption keys and access logging. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
+Before starting, confirm that the account has the advanced AWS features. Accounts from the [new sign-up experience](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) support no multi-Region or cross-Region features, which the audit trail and the alerts need. Also confirm the new account, Region, budget alert and [temporary AWS access](#temporary-aws-access). Also confirm that the Owner has reassessed the [accepted scan findings](../../../docs/adoption.md#accepted-scan-findings) on encryption keys and access logging. Use the same Terraform version throughout. The commands need the AWS CLI and Python 3.
 
 State can contain sensitive values. Do not print it, share it or paste it into an issue.
 
 **Stop at the first failure.** If a command fails or prints `STOP`, `unresolved`, `unsupported` or `mismatch`, do not continue, retry or repair anything until the cause is known. Use Bash, and leave `TF_WORKSPACE`, `TF_DATA_DIR` and every `TF_CLI_ARGS` variable unset.
 
-### Temporary administrator access
+### Temporary AWS access
 
-[`aws login`](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) turns a console sign-in into temporary credentials, so no access key is needed. It requires AWS CLI 2.32.0 or later. The second profile passes these credentials to tools that cannot read the login session themselves.
-
-```bash
-aws login --profile vora-signin
-aws configure set credential_process "aws configure export-credentials --profile vora-signin --format process" --profile vora
-aws configure set region ap-south-1 --profile vora
-export AWS_PROFILE=vora
-```
-
-The session is cached in the home folder, where any program of the same user can read it. Use a separate terminal, close AI tools first, and sign out when the work is done:
-
-```bash
-aws logout --profile vora-signin
-```
+Use only temporary credentials that the Owner has approved, and never an access key. The Owner keeps the procedure in a private record. Work in a separate terminal, close AI tools first, and end the session when the work is done.
 
 ### 1. Prepare an isolated checkout
 
-Make a fresh clone for live work only and go to `infra/terraform/bootstrap`. This command must print nothing:
+The checkout will hold state. Set the file permissions before creating anything, so that other users cannot read the files:
+
+```bash
+umask 077
+```
+
+In the same shell, make a fresh clone for live work only and go to `infra/terraform/bootstrap`. This command must print nothing:
 
 ```bash
 git status --short --ignored .
@@ -186,17 +179,17 @@ key_unused "$KEY" && key_unused "$KEY.tflock" && echo "keys are unused" || stop 
 
 ### 5. Migrate
 
-After separate authorization, stop all other work on this stack. Generate the settings and check that they show the approved bucket, key, Region and account:
+After separate authorization, stop all other work on this stack. Generate the settings:
 
 ```bash
 terraform output -raw bootstrap_backend_config > backend.tfbackend
-cat backend.tfbackend
 ```
 
-Then enable the backend and migrate. The first line checks the recovery copy, the workspace and both keys again:
+Then enable the backend and migrate. The first two lines check the recovery copy, the workspace and both keys again, and compare the settings with the approved bucket, key, Region and account:
 
 ```bash
 check_recovery && default_workspace && key_unused "$KEY" && lock_free "$KEY" &&
+  check_settings backend.tfbackend &&
   cp backend.tf.example backend.tf &&
   terraform init -lockfile=readonly -migrate-state -backend-config=backend.tfbackend &&
   check_backend "$KEY" || stop "migration"
@@ -208,43 +201,54 @@ Read the prompt before answering. It must describe copying the local state to th
 
 A successful `init` or an unchanged plan does not show which object supplied the state. Read it from a second fresh clone, prepared as in [reconnecting a fresh checkout](#reconnecting-a-fresh-checkout).
 
-From the second clone, find the current version, then retrieve the state and compare it with the recovery copy:
+Keep all other work on this stack stopped until this step has passed. From the second clone, download the only version of the state, and compare it with the recovery copy, with the state that Terraform reads, and with AWS:
 
 ```bash
-STATE_VERSION=$(current_version "$KEY") &&
-  verify_remote "$RECOVERY_DIR/remote.tfstate" &&
+STATE_VERSION=$(current_version "$KEY" single) &&
+  verify_migration "$STATE_VERSION" "$RECOVERY_DIR/remote.tfstate" &&
+  terraform plan -detailed-exitcode &&
+  [ "$(current_version "$KEY" single)" = "$STATE_VERSION" ] &&
+  save_baseline "$RECOVERY_DIR/remote.tfstate" &&
   echo "verified version: $STATE_VERSION" || stop "remote state verification"
 ```
 
-`verify_remote` compares only after the recovery checksum, the backend settings, the default workspace and the state retrieval have all passed. The result must be `match`, which requires:
+`verify_migration` compares only after the recovery checksum, the backend settings, the default workspace and both downloads have passed. Both results must be `match`. In the first one:
 
 | Value | Required result |
 | --- | --- |
-| Lineage | Identical |
-| Serial | A whole number, not lower than the recovery copy. Explain any increase. |
 | Managed resources and outputs | Identical. Numbers are compared exactly, and `true` is not the same as `1`. |
+| Lineage and serial | The lineage can be new, and only then can the serial be lower. On 2026-12-27, Terraform 1.17.3 stored the migrated state with a new lineage and serial `1`. OpenTofu has a [report of the same effect](https://github.com/opentofu/opentofu/issues/4931). |
+
+A new lineage is acceptable only here: step 5 has just shown that the key was never used, S3 holds exactly one version, and the plan shows that the state agrees with AWS. More than one version stops the check. The verified state then becomes the **baseline**. Every later comparison requires the same lineage and a serial that is not lower. The original recovery copy stays unchanged.
 
 Record the version ID. Any other result means that migration is not verified. Follow [interrupted migration](#interrupted-migration).
 
 ### 7. Verify locking
 
-Use two checkouts that are connected to the remote state. In the first, hold the lock with an open console. It changes no resources:
+Use two checkouts that are connected to the remote state. The test starts a plan in each, one second apart. A plan holds the lock while it runs and changes no resources:
 
 ```bash
-terraform console
+FIRST="<first-clone>/infra/terraform/bootstrap"
+SECOND="<second-clone>/infra/terraform/bootstrap"
 ```
 
-While it is open, run this in the second checkout:
+From the second checkout:
 
 ```bash
-terraform plan -lock-timeout=0s
+verify_lock "$FIRST" "$SECOND" && lock_free "$KEY" &&
+  terraform plan -lock-timeout=0s -detailed-exitcode &&
+  echo "locking works" || stop "lock test"
 ```
 
-It must fail with a state lock error. Then type `exit` in the console and run the plan again. It must now acquire the lock. Do not use `force-unlock` in this test. If the first plan succeeds, locking is not working and the backend must not be used.
+`verify_lock` first checks that both checkouts use the approved backend and that the lock is free. The result must be `acquired locked`: one plan got the lock, and S3 refused the other because the lock file of this state existed. Which one wins does not matter. The last plan shows that the lock was released.
+
+`acquired acquired` is inconclusive, because the first plan may have finished too early. After any result other than `acquired locked`, stop, and do not use the backend until the test has passed. Do not use `force-unlock` in this test.
+
+`terraform console` cannot hold the lock for this test. Its [documentation](https://developer.hashicorp.com/terraform/cli/commands/console) says that it does, but the [1.17.3 source](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/arguments/console.go) never turns locking on for this command, and a plan succeeded while a console was open.
 
 ### 8. Verify that the bootstrap state is recoverable
 
-This step only reads the bootstrap state. It downloads the version recorded in step 6 and compares it with the recovery copy:
+This step only reads the bootstrap state. It downloads the version recorded in step 6 and compares it with the baseline:
 
 ```bash
 verify_version "$STATE_VERSION" "$RECOVERY_DIR/version.tfstate" || stop "version recovery"
@@ -391,16 +395,30 @@ done
 gh api --method POST "repos/$REPO/environments/platform-plan/deployment-branch-policies" -f name=dev -f type=branch
 ```
 
-Then open each environment in the repository settings, turn off **Allow administrators to bypass configured protection rules**, and compare its rules with the table.
+Then open each environment in the repository settings and turn off **Allow administrators to bypass configured protection rules**. Turn on [immutable releases](https://docs.github.com/en/rest/repos/repos#enable-immutable-releases) for the repository:
+
+```bash
+gh api --method PUT "repos/$REPO/immutable-releases"
+```
+
+Read everything back and compare it with the table. The bypass must be `false` for each environment, and immutable releases `true`:
+
+```bash
+for NAME in platform-plan platform-audit platform-deploy; do
+  gh api "repos/$REPO/environments/$NAME" --jq '"\(.name): bypass \(.can_admins_bypass), reviewers \([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[].reviewer.login])"'
+  gh api "repos/$REPO/environments/$NAME/deployment-branch-policies" --jq '.branch_policies[] | "  \(.type): \(.name)"'
+done
+gh api "repos/$REPO/immutable-releases" --jq '"immutable releases: \(.enabled)"'
+```
 
 ### Store the private values
 
-Each command asks for the value, so it does not appear in the shell history:
+The account ID comes from the shell value of [step 1](#1-prepare-an-isolated-checkout). The last command asks for the address that receives alerts and plans, so it does not appear in the shell history. It can be any private mailbox that the Owner reads daily:
 
 ```bash
-gh secret set AWS_ACCOUNT_ID --repo "$REPO" --env platform-plan
-gh secret set AWS_ACCOUNT_ID --repo "$REPO" --env platform-audit
-gh secret set AWS_ACCOUNT_ID --repo "$REPO" --env platform-deploy
+for NAME in platform-plan platform-audit platform-deploy; do
+  printf '%s' "$ACCOUNT_ID" | gh secret set AWS_ACCOUNT_ID --repo "$REPO" --env "$NAME"
+done
 gh secret set ALERT_EMAIL --repo "$REPO" --env platform-plan
 ```
 
@@ -423,7 +441,7 @@ gh secret set ALERT_EMAIL --repo "$REPO" --env platform-plan
    }
    ```
 
-3. Create, review and apply a saved plan as in [step 2](#2-create-the-bucket-with-local-state). It must add one OIDC provider, three boundary policies, three roles and three role policies, and change nothing else.
+3. Create, review and apply a saved plan as in [step 2](#2-create-the-bucket-with-local-state). It must add one OIDC provider, three boundary policies, three roles and three role policies, and change nothing else. This changes the state, so the baseline of step 6 no longer matches it.
 
 Each role accepts only this [subject](../../../docs/security.md#identity-and-access), where `<environment>` is one of the three names above:
 
@@ -435,13 +453,71 @@ A wrong value stops the sign-in and gives no access. The first plan job of the f
 
 ### Check denied access
 
-Confirm that access is denied where it should be. The [IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) can test a role's policies without signing in as the role. It does not test the GitHub rules.
+Confirm that access is denied where it should be. The [IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) tests the policy and the [boundary](https://docs.aws.amazon.com/IAM/latest/APIReference/API_SimulatePrincipalPolicy.html) of a role without signing in as the role, and changes nothing.
 
-- A job from another branch or environment cannot use a role.
 - The plan role cannot change a resource.
 - The deploy role cannot use CloudTrail, EventBridge, SNS or IAM, or change a bucket.
 - The audit role cannot stop the trail, read or delete a log file, change IAM, or change the state and plan buckets.
-- No role can read the bootstrap state or a secret.
+- No role can read the bootstrap state or a secret, or delete a version of a state.
+
+`explicitDeny` comes from the boundary and also holds if a bucket policy grants access. The one `implicitDeny` means that no policy allows the action.
+
+
+The first four actions must be allowed. They show that the simulator reads the right roles:
+
+```bash
+TRAIL="arn:aws:cloudtrail:$REGION:$ACCOUNT_ID:trail/vora-platform-audit"
+TOPIC="arn:aws:sns:$REGION:$ACCOUNT_ID:vora-platform-alerts"
+RULE="arn:aws:events:$REGION:$ACCOUNT_ID:rule/vora-platform-security-events"
+RELEASE="arn:aws:ssm:$REGION:$ACCOUNT_ID:parameter/vora/platform/release"
+ROLE="arn:aws:iam::$ACCOUNT_ID:role/vora-platform-plan"
+SECRET="arn:aws:secretsmanager:$REGION:$ACCOUNT_ID:secret:platform/shared/test-AbCdEf"
+STATES="arn:aws:s3:::$BUCKET"
+PLANS="arn:aws:s3:::vora-terraform-plans-$ACCOUNT_ID-$REGION-an"
+LOGS="arn:aws:s3:::vora-audit-logs-$ACCOUNT_ID-$REGION-an"
+check_access 36 <<EOF && echo "access checks passed" || stop "access checks"
+allowed plan $STATES/platform/shared/platform/terraform.tfstate s3:GetObject
+allowed plan $TRAIL cloudtrail:GetTrailStatus
+allowed audit $TRAIL cloudtrail:UpdateTrail
+allowed deploy $RELEASE ssm:PutParameter
+explicitDeny plan $RELEASE ssm:PutParameter
+explicitDeny plan $TRAIL cloudtrail:UpdateTrail cloudtrail:StopLogging
+explicitDeny plan $TOPIC sns:SetTopicAttributes
+implicitDeny plan $STATES/platform/shared/platform/terraform.tfstate s3:PutObject
+explicitDeny plan $ROLE iam:CreateRole
+explicitDeny deploy $TRAIL cloudtrail:UpdateTrail cloudtrail:StopLogging
+explicitDeny deploy $RULE events:PutRule
+explicitDeny deploy $TOPIC sns:Publish
+explicitDeny deploy $ROLE iam:PutRolePolicy
+explicitDeny deploy $STATES s3:PutBucketPolicy
+explicitDeny deploy $PLANS s3:PutBucketPolicy
+explicitDeny deploy $LOGS s3:PutBucketPolicy
+explicitDeny audit $TRAIL cloudtrail:StopLogging cloudtrail:DeleteTrail
+explicitDeny audit $LOGS/AWSLogs/test s3:GetObject s3:DeleteObject
+explicitDeny audit $ROLE iam:PutRolePolicy
+explicitDeny audit $STATES s3:PutBucketPolicy
+explicitDeny audit $PLANS s3:PutBucketPolicy
+explicitDeny audit $LOGS s3:DeleteBucket
+explicitDeny audit $TOPIC sns:DeleteTopic
+explicitDeny plan $STATES/$KEY s3:GetObject
+explicitDeny plan $SECRET secretsmanager:GetSecretValue
+explicitDeny audit $STATES/$KEY s3:GetObject
+explicitDeny audit $SECRET secretsmanager:GetSecretValue
+explicitDeny deploy $STATES/$KEY s3:GetObject
+explicitDeny deploy $SECRET secretsmanager:GetSecretValue
+explicitDeny plan $STATES/platform/shared/platform/terraform.tfstate s3:DeleteObjectVersion
+explicitDeny audit $STATES/platform/shared/audit/terraform.tfstate s3:DeleteObjectVersion
+explicitDeny deploy $STATES/platform/shared/platform/terraform.tfstate s3:DeleteObjectVersion
+EOF
+```
+
+It must end with `checks: 36 of 36, failed: 0`. The simulator does not test the trust policy or the GitHub rules. The trust policy limits each role to one environment, so compare its subject with the one [above](#create-the-roles). The branch and tag rules of that [environment](#create-and-protect-the-environments) then decide which jobs can use it:
+
+```bash
+for ROLE_NAME in plan audit deploy; do
+  aws iam get-role --role-name "vora-platform-$ROLE_NAME" --query 'Role.AssumeRolePolicyDocument.Statement[].Condition' --output json
+done
+```
 
 ### Deploy the first release
 
@@ -450,15 +526,16 @@ Start with a `v0.y.z` release, as described in [early releases](../../../docs/ar
 1. Merge the reviewed release pull request from `dev` to `main`, and publish a stable release from `main`. This starts the workflow.
 2. The run shows that `platform-audit` waits for approval. The alert topic does not exist yet, so no message from the pipeline announces this first approval. The page of the run shows where the plan is stored. [Read it there](#approve-a-plan), then approve.
 3. AWS sends a message to the alert address. **Open its link while the audit check is running**, which waits up to 20 minutes. If the check has already failed, open the link, then use **Re-run failed jobs**. The link is valid for [two days](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html). After that, re-run **all** jobs.
-4. When log files arrive and the address is confirmed, the workflow plans `platform` and sends a message with the plan. [Read it and approve](#approve-a-plan). If no message arrives, the same section shows where to find the plan.
-5. The run shows the result, and a last message reports it.
+4. When log files arrive and the address is confirmed, the workflow plans `platform` and sends a message with the plan. **Before approving it, test the alerts** while the run waits. With [temporary AWS access](#temporary-aws-access), create and delete an empty IAM group without permissions:
 
-Then test the alerts once with temporary administrator access. This creates and deletes an empty IAM group without permissions, and must cause two alerts:
+   ```bash
+   aws iam create-group --group-name vora-alert-test
+   aws iam delete-group --group-name vora-alert-test
+   ```
 
-```bash
-aws iam create-group --group-name vora-alert-test
-aws iam delete-group --group-name vora-alert-test
-```
+   This must cause two alerts. If they do not arrive, reject the plan and find the cause.
+5. [Read the plan and approve](#approve-a-plan). If no message arrived, the same section shows where to find the plan.
+6. The run shows the result, and a last message reports it.
 
 ### Approve a plan
 
@@ -470,7 +547,7 @@ The message to the Owner contains the full plan unless it is too long, and the r
 
 The code is the start of the plan's SHA-256 digest and the number of the attempt. The pipeline sets it in both places. If the codes differ, the plan was created again and the message is out of date. A partial re-run that uses the same plan keeps its code. The pipeline itself makes sure that only the plan with that digest is applied.
 
-A message can hold about 100 KB. For a longer plan the message contains only the code and the place of the plan, and the first approval has no message. A message can also fail to arrive. If you have no message with the code of the waiting job, open the file in the plan bucket. On the page of the run, the summary of the plan job with the same code names its key and version. With [temporary administrator access](#temporary-administrator-access):
+A message can hold about 100 KB. For a longer plan the message contains only the code and the place of the plan, and the first approval has no message. A message can also fail to arrive. If you have no message with the code of the waiting job, open the file in the plan bucket. On the page of the run, the summary of the plan job with the same code names its key and version. With [temporary AWS access](#temporary-aws-access):
 
 ```bash
 aws s3api get-object --bucket "<plan-bucket>" --key "<key>" --version-id="<version>" "$HOME/plan.txt"
@@ -587,11 +664,11 @@ Rebuild a clean local-first checkout from the recovery copy. Do not reuse the in
 
 ### State was copied
 
-1. Compare the current remote version with the recovery copy:
+1. Compare the current remote version with the recovery copy. As in [step 6](#6-verify-the-remote-state-independently), only a new lineage and its serial may differ, and S3 must hold exactly one version:
 
    ```bash
-   STATE_VERSION=$(current_version "$KEY") &&
-     verify_version "$STATE_VERSION" "$RECOVERY_DIR/interrupted-remote.tfstate" || stop "copied state"
+   STATE_VERSION=$(current_version "$KEY" single) &&
+     verify_copied "$STATE_VERSION" "$RECOVERY_DIR/interrupted-remote.tfstate" || stop "copied state"
    ```
 
 2. If the result is not `match`, the outcome is **unresolved**. Follow the rules above.
@@ -617,7 +694,7 @@ Do not use `init -reconfigure` for this. It switches the backend without copying
 
 ## Check commands
 
-The procedures use these commands. They read state and object listings, and print only results and version IDs, never state contents. Paste this block once in step 1. It writes two files to `RECOVERY_DIR`:
+The procedures use these commands. They read state, object listings and policy decisions, and print only results and version IDs, never state contents. Paste this block once in step 1. It writes two files to `RECOVERY_DIR`:
 
 ```bash
 cat > "$RECOVERY_DIR/state_checks.py" <<'EOF'
@@ -677,22 +754,29 @@ def read_state(path):
     return state
 
 
-def compare(expected_path, actual_path):
+def compare(expected_path, actual_path, rule="later"):
+    """Compare two states. The rules differ only in lineage and serial.
+
+    later: same lineage, and a serial that is not lower
+    same: same lineage and serial
+    migrated: as "later", or a new lineage with any serial. Terraform can store
+        this when it migrates into an empty key.
+    """
     expected, actual = read_state(expected_path), read_state(actual_path)
-    passed = True
-    for name in ("lineage", "outputs", "resources"):
-        same = typed(expected[name]) == typed(actual[name])
-        print(f"{name}: {'same' if same else 'different'}")
-        passed = passed and same
-    order = "same" if actual["serial"] == expected["serial"] else "higher"
-    if actual["serial"] < expected["serial"]:
-        order, passed = "lower", False
+    same = {name: typed(expected[name]) == typed(actual[name]) for name in ("lineage", "outputs", "resources")}
+    for name, result in same.items():
+        print(f"{name}: {'same' if result else 'different'}")
+    new_lineage = rule == "migrated" and not same["lineage"]
+    difference = actual["serial"] - expected["serial"]
+    order = "same" if difference == 0 else "higher" if difference > 0 else "lower"
     print(f"serial: {order}")
+    allowed = {"later": ("same", "higher"), "same": ("same",), "migrated": ("same", "higher")}[rule]
+    passed = same["outputs"] and same["resources"] and (new_lineage or (same["lineage"] and order in allowed))
     print("match" if passed else "mismatch")
     return passed
 
 
-def key(name):
+def key(name, single=False):
     listing = load(sys.stdin.read())
     if set(listing) != {"Versions", "DeleteMarkers", "NextToken", "IsTruncated"}:
         raise ValueError
@@ -708,6 +792,8 @@ def key(name):
     if len(latest) == 1 and latest[0] in markers:
         print("released")
         return True
+    if single and len(versions) != 1:
+        raise ValueError
     if len(latest) != 1 or markers or latest[0]["VersionId"] in (None, "", "null"):
         raise ValueError
     print("current", latest[0]["VersionId"])
@@ -748,7 +834,11 @@ def backend(path, bucket, name, region, account):
 
 
 try:
-    ok = {"compare": compare, "key": key, "backend": backend}[sys.argv[1]](*sys.argv[2:])
+    commands = {
+        "compare": compare, "key": key, "backend": backend,
+        "single": lambda name: key(name, single=True),
+    }
+    ok = commands[sys.argv[1]](*sys.argv[2:])
 except Exception:
     # Do not show the cause, because it could contain state contents.
     print("unresolved")
@@ -760,6 +850,7 @@ stop() { echo "STOP: $1 failed. Do not continue." >&2; return 1; }
 state_check() { python3 -I "$RECOVERY_DIR/state_checks.py" "$@"; }
 
 # Prints unused, released, "current <version-id>" or unresolved for one exact key.
+# With "single" as the second argument, more than one version is unresolved.
 key_state() {
   local listing
   if [ -z "$1" ] || [ -z "$BUCKET" ] || [ -z "$ACCOUNT_ID" ] ||
@@ -769,19 +860,25 @@ key_state() {
     echo unresolved
     return 1
   fi
-  printf '%s' "$listing" | state_check key "$1"
+  printf '%s' "$listing" | state_check "${2:-key}" "$1"
 }
 key_unused() { [ "$(key_state "$1")" = unused ]; }
 lock_free() { case "$(key_state "$1.tflock")" in unused | released) ;; *) return 1 ;; esac; }
 current_version() {
   local result
-  result=$(key_state "$1") || return 1
+  result=$(key_state "$1" "$2") || return 1
   case "$result" in "current "*) echo "${result#current }" ;; *) return 1 ;; esac
 }
 
 # Run this before init, because init can write to S3 when TF_WORKSPACE is set.
 default_workspace() {
   ! env | grep -qE '^TF_(WORKSPACE|DATA_DIR|CLI_ARGS[A-Za-z_]*)=.' && [ "$(terraform workspace show)" = default ]
+}
+# Compares a generated settings file with the approved values, byte for byte.
+check_settings() {
+  printf '%s\n' "bucket              = \"$BUCKET\"" "key                 = \"$KEY\"" \
+    "region              = \"$REGION\"" "encrypt             = true" "use_lockfile        = true" \
+    "allowed_account_ids = [\"$ACCOUNT_ID\"]" | cmp -s - "$1"
 }
 # Reads the settings that terraform init stored, and needs the default workspace.
 check_backend() {
@@ -793,17 +890,76 @@ drill_ready() {
 }
 
 check_recovery() { sha256sum --check --status "$RECOVERY_DIR/pre-migration.sha256"; }
+check_baseline() { sha256sum --check --status "$RECOVERY_DIR/baseline.sha256"; }
 compare_state() { state_check compare "$1" "$2"; }
 # Each retrieval needs a new file name, so an old file cannot be compared by mistake.
-verify_remote() {
-  check_recovery && check_backend "$KEY" && [ ! -e "$1" ] && terraform state pull > "$1" &&
-    compare_state "$RECOVERY_DIR/pre-migration.tfstate" "$1"
+get_version() {
+  [ -n "$1" ] && [ ! -e "$2" ] &&
+    aws s3api get-object --bucket "$BUCKET" --key "$KEY" --version-id "$1" \
+      --expected-bucket-owner "$ACCOUNT_ID" "$2" > /dev/null
+}
+# Compare the exact version just after migration with the recovery copy.
+verify_copied() {
+  check_recovery && get_version "$1" "$2" && state_check compare "$RECOVERY_DIR/pre-migration.tfstate" "$2" migrated
+}
+# Also shows that Terraform reads this same version.
+verify_migration() {
+  check_backend "$KEY" && verify_copied "$1" "$2" && [ ! -e "$2.pulled" ] && terraform state pull > "$2.pulled" &&
+    state_check compare "$2" "$2.pulled" same
+}
+# Every later comparison uses the baseline.
+save_baseline() {
+  [ ! -e "$RECOVERY_DIR/baseline.tfstate" ] && cp "$1" "$RECOVERY_DIR/baseline.tfstate" &&
+    chmod 400 "$RECOVERY_DIR/baseline.tfstate" &&
+    sha256sum "$RECOVERY_DIR/baseline.tfstate" > "$RECOVERY_DIR/baseline.sha256" && check_baseline
 }
 verify_version() {
-  check_recovery && [ -n "$1" ] && [ ! -e "$2" ] &&
-    aws s3api get-object --bucket "$BUCKET" --key "$KEY" --version-id "$1" \
-      --expected-bucket-owner "$ACCOUNT_ID" "$2" > /dev/null &&
-    compare_state "$RECOVERY_DIR/pre-migration.tfstate" "$2"
+  check_baseline && get_version "$1" "$2" && compare_state "$RECOVERY_DIR/baseline.tfstate" "$2"
+}
+
+# Prints acquired, locked or failed. "locked" needs the S3 error for an existing lock file of this state.
+lock_plan() {
+  local output code=0
+  output=$(cd "$1" && terraform plan -input=false -lock-timeout=0s -detailed-exitcode -no-color 2>&1) || code=$?
+  case "$code:$output" in
+    0:*) echo acquired ;;
+    1:*"Error acquiring the state lock"*PreconditionFailed*" $BUCKET/$KEY"$'\n'*) echo locked ;;
+    *) echo failed ;;
+  esac
+}
+# Starts two plans one second apart, in two checkouts of the approved backend. Exactly one may get the lock.
+verify_lock() {
+  local results
+  (cd "$1" && check_backend "$KEY") && (cd "$2" && check_backend "$KEY") &&
+    [ "$(cd "$1" && pwd -P)" != "$(cd "$2" && pwd -P)" ] && lock_free "$KEY" || return 1
+  results=$({ lock_plan "$1" & sleep 1; lock_plan "$2" & wait; } | sort | xargs)
+  echo "$results"
+  [ "$results" = "acquired locked" ]
+}
+
+# Reads the given number of checks as lines of "decision role resource action...",
+# and compares each with the exact decision of the IAM policy simulator. A repeated check fails.
+check_access() {
+  local want role resource actions action got seen="|" checks=0 failed=0
+  while read -r want role resource actions; do
+    case "$want $role $resource $actions" in
+      "allowed "*" arn:"*" "?* | "explicitDeny "*" arn:"*" "?* | "implicitDeny "*" arn:"*" "?*) ;;
+      *) failed=$((failed + 1)); echo "wrong line: $want $role"; continue ;;
+    esac
+    for action in $actions; do
+      case "$seen" in *"|$role $resource $action|"*)
+        failed=$((failed + 1)); echo "repeated check: $role $action"; continue ;;
+      esac
+      seen="$seen$role $resource $action|"
+      got=$(aws iam simulate-principal-policy --policy-source-arn "arn:aws:iam::$ACCOUNT_ID:role/vora-platform-$role" \
+        --action-names "$action" --resource-arns "$resource" \
+        --query 'EvaluationResults[0].EvalDecision' --output text < /dev/null) || got=error
+      checks=$((checks + 1))
+      [ "$got" = "$want" ] || { failed=$((failed + 1)); echo "wrong result: $role $action $got, expected $want"; }
+    done
+  done
+  echo "checks: $checks of $1, failed: $failed"
+  [ "$checks" -gt 0 ] && [ "$checks" = "$1" ] && [ "$failed" -eq 0 ]
 }
 EOF
 ```
