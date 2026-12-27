@@ -5,9 +5,9 @@ Terraform code for shared platform infrastructure. The [architecture](../../docs
 | Path | Purpose | Status |
 | --- | --- | --- |
 | [`bootstrap/`](bootstrap/README.md) | State and plan storage, GitHub OIDC, pipeline roles and secrets access | [Deployed](../../docs/evidence/issue-13.md#aws-bootstrap-evidence), 2026-12-27 |
-| [`audit/`](audit/) | CloudTrail trail, protected log bucket, alert rules and the alert topic | Implemented and tested offline. Not deployed. |
-| [`platform/`](platform/) | Release record, then approved shared services | Implemented and tested offline. Not deployed. |
-| [`pipeline.py`](pipeline.py) | Commands of the [release](../../.github/workflows/release.yml) and [drift](../../.github/workflows/drift.yml) workflows | Tested offline. Only GitHub Actions runs it. |
+| [`audit/`](audit/) | CloudTrail trail, protected log bucket, alert rules and the alert topic | [Deployed](../../docs/evidence/issue-13.md#first-release-evidence) with `v0.1.0`, 2026-12-27 |
+| [`platform/`](platform/) | Release record, then approved shared services | [Deployed](../../docs/evidence/issue-13.md#first-release-evidence) with `v0.1.0`, 2026-12-27 |
+| [`pipeline.py`](pipeline.py) | Commands of the [release](../../.github/workflows/release.yml) and [drift](../../.github/workflows/drift.yml) workflows | Used since `v0.1.0`. Only GitHub Actions runs it against AWS. The offline tests call it with stand-ins. |
 
 ## Rules
 

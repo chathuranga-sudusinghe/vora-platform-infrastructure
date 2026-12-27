@@ -29,9 +29,9 @@ Acceptance covers the design. It is not evidence that a control works in AWS.
 | State bucket, its protections, account checks, S3 locking settings and state key layout | Implemented as code and tested offline with a mock provider under [Issue #4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/4) |
 | Bucket creation and control checks in AWS | Done, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
 | Move of the new local state to S3 | Done with the [procedure](../../infra/terraform/bootstrap/README.md#bootstrap-procedure), see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
-| IAM roles restricted to their state prefix | Deployed for the `audit` and `platform` stacks, with simulated access checks, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). No job has used the roles yet. The roles can also list object names in the whole bucket, because the first plan [needs it](../../infra/terraform/bootstrap/README.md#github-access). Project roles belong to each project. |
-| Private bucket for saved plans | Deployed. No plan is stored yet. |
-| Audit trail, its bucket and alerts | Implemented as code in [`audit/`](../../infra/terraform/audit/), 2026-12-27. Not deployed. |
+| IAM roles restricted to their state prefix | Deployed for the `audit` and `platform` stacks, with simulated access checks, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). The jobs of [`v0.1.0`](../evidence/issue-13.md#first-release-evidence) used them. The roles can also list object names in the whole bucket, because the first plan [needs it](../../infra/terraform/bootstrap/README.md#github-access). Project roles belong to each project. |
+| Private bucket for saved plans | Deployed, and used by [`v0.1.0`](../evidence/issue-13.md#first-release-evidence) |
+| Audit trail, its bucket and alerts | Implemented as code in [`audit/`](../../infra/terraform/audit/), and deployed with [`v0.1.0`](../evidence/issue-13.md#first-release-evidence), 2026-12-27 |
 | State restore test | Passed in an isolated state key, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
 
 ## Consequences

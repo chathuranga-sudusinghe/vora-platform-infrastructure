@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: partly deployed.** The `bootstrap` stack runs in AWS [since 2026-12-27](evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks and the release and drift workflows are tested offline only. The [CI workflow](#continuous-integration) runs on GitHub. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
+**Status: deployed as an early release.** The `bootstrap` stack runs in AWS [since 2026-12-27](evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks followed on the same day with [`v0.1.0`](evidence/issue-13.md#first-release-evidence), which also tested the release and drift workflows. The [CI workflow](#continuous-integration) runs on GitHub. Decisions and their approval status are in [decisions](decisions/README.md), and controls are in [security](security.md).
 
 ## Scope and ownership
 
@@ -100,7 +100,7 @@ A release adds a merge commit to `main`, and a hotfix adds its own commit. Neith
 
 Complete this before the next release pull request, because `main` accepts only an up-to-date branch. The `dev` ruleset does not require one, for the [reason in the adoption record](adoption.md#required-status-checks). Do not use GitHub's option to update the branch on a sync pull request, because its source branch is `main`.
 
-No release has taken place yet, so this procedure has not been used.
+The Owner used this procedure for the first time after [`v0.1.0`](evidence/issue-13.md#first-release-evidence).
 
 ### Continuous integration
 
@@ -151,7 +151,7 @@ Approved by the Owner on 2026-12-23.
 
 ### Early releases
 
-Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioning](https://semver.org/) allows for initial development.
+Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioning](https://semver.org/) allows for initial development. The first one, `v0.1.0`, was [deployed](evidence/issue-13.md#first-release-evidence) on 2026-12-27.
 
 ## Operations
 
@@ -182,7 +182,7 @@ Phase 1 is complete when a search for the retired account ID finds nothing in th
 
 ## Implementation phases
 
-[Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) covers all remaining phases. Each phase needs its own approval and verification.
+[Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) covers all remaining phases. Each phase needs its own approval and verification. The [first release](evidence/issue-13.md#first-release-evidence) gave the evidence for phase 5 and the detected drift for phase 6. The Owner accepted phase 6 [without a test of the budget notification](evidence/issue-13.md#limits-of-the-first-release-evidence) on 2026-12-27. Phase 7 remains.
 
 | Phase | Outcome | Evidence required |
 | --- | --- | --- |
