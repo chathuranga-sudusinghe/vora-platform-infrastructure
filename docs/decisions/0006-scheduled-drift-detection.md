@@ -4,11 +4,11 @@
 
 ## Context
 
-Manual or unauthorized AWS changes can make Terraform inaccurate. The [agent governance baseline](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md) allows only the Owner to start gated cloud work in CI, so a recurring job needs a recorded approval.
+Manual or unauthorized AWS changes can make Terraform inaccurate. The agent governance baseline reserves [workflow triggers](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#52-owner-only-operations-agents-never-run-them) for the Owner and requires approval of each [specific cloud run](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#61-runs-that-need-approval-tier-2) that an AI tool performs. No clause that lets one approval cover a scheduled job has been identified, so that authorization is still open.
 
 ## Decision
 
-- Enabling the schedule is the Owner's standing approval for one bounded job: a read-only [refresh check](https://developer.hashicorp.com/terraform/cli/commands/plan) of approved stacks.
+- Proposed: enabling the schedule is the Owner's standing approval for one bounded job. The Owner must confirm this before the decision is accepted. The job is a read-only [refresh check](https://developer.hashicorp.com/terraform/cli/commands/plan) of approved stacks.
 - Run it daily at first with the plan role. It cannot deploy or change resources.
 - Public output shows only the stack and status. Details go to private storage and the private alert channel.
 - A person decides whether to correct AWS or update the code through the normal release process.

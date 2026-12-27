@@ -23,11 +23,12 @@ Check for newer releases at each adoption or upgrade, and record the result here
 | Decision | On 2026-12-27 the Owner, Chathuranga Sudusinghe, adopted both new versions for this repository and activated the [solo review policy](#review-policy) locally |
 | Effective | 2026-12-27, 05:47 (UTC+05:30) |
 | Classification | Solo project with one maintainer. AI assistance does not change this. |
-| Transition | The Owner applied the new versions directly. No independent human review of this change is required. See [deviations](#deviations). |
+| Transition | **Final Owner decision, 2026-12-27:** the new versions and the solo review policy are active now, before pull request #15 is merged. No independent human review is required, including for this change. See [deviations](#deviations). |
 | Prior pins | Central v1.2.0 at [`41ac62fe7359991391c0762fc62d3fc160713f85`](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85) and AI Agent Governance v3.2.0 at [`409d624d8fefa2fe3a36835530df7f5a558be6d4`](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/409d624d8fefa2fe3a36835530df7f5a558be6d4), approved on 2026-12-22 for project commit `b1bb07621c267d375fd9e4295a5a70f6eb36109e` under [Issue #2](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/2) |
 | Tracking | [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
 | Accepted project revision | Pending. Record the commit when it exists. |
-| Still to verify | Review of the final diff by a different AI tool, a fresh session that loads the updated `AGENTS.md`, and passing checks on the pull request |
+| Checks so far | GitHub checks passed on `70ca090`. Codex reviewed that revision on 2026-12-27: changes required, six findings. The Owner decided the activation finding as stated above. The others are corrected or recorded as gaps. |
+| Still to verify | Review of the corrected revision by a different AI tool, checks on that revision, and a fresh session that loads the updated `AGENTS.md` |
 | Rollback | Restore the prior pins and project commit `1a748bb` through a reviewed pull request. Suspend agent work until the Owner accepts the restored baseline. |
 
 ### AI/ML Engineering Framework scope
@@ -123,7 +124,15 @@ Every pull request needs all of these before merge:
 
 The Owner can still ask for a human review of any change. AI review is never recorded as human review. No second person checks a solo change, so a mistake that the Owner and the tools both miss can reach AWS.
 
-Reviews, exceptions and deviations recorded before this date followed the earlier rule.
+### Earlier review rules
+
+These rules no longer apply. They explain the reviews, exceptions and deviations recorded before 2026-12-27.
+
+| Date | Rule or decision |
+| --- | --- |
+| 2026-12-22 | Central v1.2.0 applied. Its [sole-maintainer procedure](https://github.com/chathuranga-sudusinghe/.github/blob/41ac62fe7359991391c0762fc62d3fc160713f85/docs/repository-security.md#independent-review-for-sole-maintainer-repositories) required independent human review. |
+| 2026-12-23 | The Owner confirmed that the central policy stayed in force without changes. The risk-based review policy remained inactive here. |
+| 2026-12-24 | Local exception: the Owner's own review was enough for documentation-only changes that record evidence or status, after the required checks passed. All other changes still needed independent human review. |
 
 ### Governance profiles
 
@@ -234,6 +243,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
 | Copies of the AWS provider from earlier validation remain in the ignored `tmp/` | About 1.6 GB in `tmp/issue-7/`, and more in `tmp/validation/` | The Owner decides on removal during the deferred storage audit |
 | The state bucket has no access logging and uses S3-managed keys | Less audit detail and less control over encryption keys | [Reassessed](#accepted-scan-findings) on 2026-12-25 and kept. Review again by 2027-06-30 at the latest. |
+| No required check proves that a pull request to `dev` was tested against the latest `dev`. The ruleset allows an out-of-date branch, for the [reason above](#required-status-checks). [Core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#13-enforcement-layers) requires this check. | A change could pass alone and fail after the merge | Before each merge, the Owner confirms that `dev` has not moved since the last run, or starts a new run. Choose and test a technical control that also works for sync pull requests. |
 | No review of [pull request #14](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/14) was found on GitHub or in this record, 2026-12-27 | It is not known whether the change was reviewed under the earlier rule | The Owner records the review, or records a deviation if there was none |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
 
@@ -246,7 +256,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | 2026-12-23 | The Owner made the repository public for a short time before the [publication gate](security.md#publication-gate) was complete. The start and end times were not recorded. | Code, Git history, pull requests and workflow logs could be viewed or copied. A later [secret scan](evidence/issue-7.md#issue-7-merge-and-reviews) of the local history found no leaks. The repository had no forks on 2026-12-24. Other copies cannot be ruled out. | The repository was made private again. The later publication is recorded under [publication readiness](#publication-readiness). |
 | 2026-12-23 | Pull request #8 was merged before the required independent human review. The approval of `rasiniyashodara` came about 13 minutes later. | Agent instructions, CI validation and adoption changes reached `dev` without the review that the [review policy](#review-policy) requires first. | The later review covered the same revision and reported no blocking issues. The [rule changed](#review-policy) on 2026-12-27. |
 | 2026-12-24 | The Owner approved making the repository public. | Content that the review might question was already visible, and copies cannot be ruled out. The scans found no secrets. | The review is part of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11). Its findings are resolved before the merge. |
-| 2026-12-27 | The Owner put the current framework versions into effect directly, without the staged transition in the [adoption procedure](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/project-adoption.md#migrate-an-existing-project) and before the remaining checks were complete. | The policy change itself has no independent human review, which the earlier baseline required. | Owner decision. The [remaining checks](#activation-record) are completed before the merge. |
+| 2026-12-27 | The Owner put the current framework versions into effect before the remaining checks were complete and without an independent human review of the change. The [adoption procedure](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/project-adoption.md#5-record-adoption-and-future-updates) sets the effective date after verification and keeps the earlier rule until then. | No second person has checked the policy change. Codex reported this as a High finding on pull request #15. | Final Owner decision to accept this and keep the policy active. The [remaining checks](#activation-record) are completed before the merge. |
 
 ## Verification and acceptance
 
@@ -259,7 +269,7 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | AI-assisted technical review of Issue #4 by Codex | Completed, 2026-12-22, on uncommitted changes based on `0160dcf`. Result: changes required. The Owner accepted all six findings for correction. |
 | Second Codex review of Issue #4 | Completed, 2026-12-22, as reported by the Owner. The Terraform implementation, dependency upgrades and offline evidence were satisfactory. Three runbook findings were accepted for correction. AI-assisted review does not replace human review. |
 | Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. No follow-up review was done, as confirmed by the Owner on 2026-12-24. |
-| Independent human review of the foundation revision | None recorded. No longer required since 2026-12-27. See the [review policy](#review-policy). |
+| Independent human review of the foundation revision | Not done. It was required and pending under the [earlier rule](#earlier-review-rules), and no review was recorded. The rule changed on 2026-12-27, which does not change this result. |
 | Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
 | Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
 | Repository ruleset readback | Passed, 2026-12-24. See the [results](#enforcement-results). |
@@ -283,11 +293,13 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 
 ### Test evidence
 
+The detailed records moved to separate files on 2026-12-27. Older links to this page lead to the matching row.
+
 | Work | Evidence |
 | --- | --- |
-| Terraform bootstrap and runbook | [Issue #4](evidence/issue-4.md) |
-| Continuous integration | [Issue #6](evidence/issue-6.md) |
-| CI tests, quality gates, merge and reviews | [Issue #7](evidence/issue-7.md) |
+| <a id="issue-4-validation-evidence"></a><a id="issue-4-runbook-evidence"></a>Terraform bootstrap and runbook | [Issue #4](evidence/issue-4.md) |
+| <a id="issue-6-ci-evidence"></a>Continuous integration | [Issue #6](evidence/issue-6.md) |
+| <a id="issue-7-terraform-test-evidence"></a><a id="issue-7-permanent-tests-and-provider-cache"></a><a id="issue-7-review-corrections"></a><a id="issue-7-delivery-scope"></a><a id="issue-7-second-review-corrections"></a><a id="issue-7-integrated-implementation"></a><a id="issue-7-merge-and-reviews"></a>CI tests, quality gates, merge and reviews | [Issue #7](evidence/issue-7.md) |
 
 ### Publication readiness
 

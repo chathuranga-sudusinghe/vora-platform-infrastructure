@@ -36,7 +36,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 | Deploy role | Change only `platform` resources, within a permission boundary | Approved deployment job |
 | Project roles | Own state prefix, secrets and resources | Each project |
 
-GitHub includes [immutable owner and repository IDs](https://docs.github.com/en/actions/reference/security/oidc) in the OIDC subject for repositories created after 15 July 2026. Trust policies match the complete subject and the [`sts.amazonaws.com` audience](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html), for example:
+GitHub includes [immutable owner and repository IDs](https://docs.github.com/en/actions/reference/security/oidc) in the OIDC subject for repositories created after 15 July 2026. Trust policies match the complete subject and the [`sts.amazonaws.com` audience](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws#adding-the-identity-provider-to-aws), for example:
 
 ```text
 repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<environment>
@@ -54,7 +54,7 @@ Confirm the subject from a real token before creating the trust policy. The root
 ## Repository and workflow controls
 
 - `dev` and `main` require a pull request, resolved conversations and passing checks. Force pushes and deletion are blocked.
-- Release tags cannot be moved or deleted, and [releases are immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
+- Release tags cannot be moved or deleted. Releases must use GitHub's [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). Confirm that the setting is enabled before the first release.
 - Workflow tokens are read-only by default. Only jobs that assume a role receive `id-token: write`.
 - Environments accept only approved tags or branches. Deployment requires a reviewer and administrators cannot bypass the rule.
 - Before merge, a different AI tool that took no part in the implementation reviews every pull request, checks pass and the Owner approves. See the [review policy](adoption.md#review-policy).
