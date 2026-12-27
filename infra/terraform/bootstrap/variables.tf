@@ -77,6 +77,11 @@ variable "state_bucket_prefix" {
 
   # The suffix is "-<12-digit account ID>-<region>-an".
   validation {
+    condition     = var.state_bucket_prefix != "vora-audit-logs"
+    error_message = "state_bucket_prefix must not be vora-audit-logs, which the audit stack uses."
+  }
+
+  validation {
     condition     = length(var.state_bucket_prefix) + 17 + length(var.aws_region) <= 63
     error_message = "state_bucket_prefix is too long. The complete bucket name must not exceed 63 characters."
   }
@@ -98,6 +103,11 @@ variable "plan_bucket_prefix" {
       for reserved in ["sthree-", "amzn-s3-demo-"] : !startswith("${var.plan_bucket_prefix}-", reserved)
     ])
     error_message = "plan_bucket_prefix must not produce a bucket name that starts with sthree- or amzn-s3-demo-, which Amazon S3 reserves."
+  }
+
+  validation {
+    condition     = var.plan_bucket_prefix != "vora-audit-logs"
+    error_message = "plan_bucket_prefix must not be vora-audit-logs, which the audit stack uses."
   }
 
   validation {

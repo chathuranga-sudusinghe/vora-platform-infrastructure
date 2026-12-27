@@ -4,8 +4,10 @@ Terraform code for shared platform infrastructure. The [architecture](../../docs
 
 | Path | Purpose | Status |
 | --- | --- | --- |
-| [`bootstrap/`](bootstrap/README.md) | State and plan storage, GitHub OIDC, pipeline roles, secrets access, audit logging and alerts | Implemented and tested offline, except audit logging and alerts, which are planned. Not deployed. |
-| `platform/` | Release record, then approved shared services | Planned |
+| [`bootstrap/`](bootstrap/README.md) | State and plan storage, GitHub OIDC, pipeline roles and secrets access | Implemented and tested offline. Not deployed. |
+| [`audit/`](audit/) | CloudTrail trail, protected log bucket, alert rules and the alert topic | Implemented and tested offline. Not deployed. |
+| [`platform/`](platform/) | Release record, then approved shared services | Implemented and tested offline. Not deployed. |
+| [`pipeline.py`](pipeline.py) | Commands of the [release](../../.github/workflows/release.yml) and [drift](../../.github/workflows/drift.yml) workflows | Tested offline. Only GitHub Actions runs it. |
 
 ## Rules
 
@@ -29,7 +31,7 @@ To configure a stack once the bucket exists:
 2. Copy [`backend.tfbackend.example`](bootstrap/backend.tfbackend.example) to `backend.tfbackend` in the stack and replace the placeholders. Git ignores the copy.
 3. Keep `encrypt`, `use_lockfile` and `allowed_account_ids` set. The last one makes Terraform refuse backend credentials for another account. It does not check who owns the bucket, so confirm the bucket name and [owner](bootstrap/README.md#3-wait-and-check-the-bucket) as well.
 
-These steps are for project and platform stacks. The bootstrap stack keeps its local-first `backend.tf` in the repository and follows its own [backend lifecycle](bootstrap/README.md#backend-lifecycle). In every stack, changing the key later needs a reviewed state migration.
+These steps are for project stacks. The pipeline passes the same settings to `audit` and `platform` itself, so nobody configures those two by hand. The bootstrap stack keeps its local-first `backend.tf` in the repository and follows its own [backend lifecycle](bootstrap/README.md#backend-lifecycle). In every stack, changing the key later needs a reviewed state migration.
 
 Use the default workspace. Named workspaces store state under a different path and bypass this layout.
 
@@ -47,7 +49,7 @@ Validation and mock tests run in a [clean clone](../../README.md#local-setup) wi
 python3 -I infra/terraform/bootstrap/tests/runbook/test_runbook.py
 ```
 
-The [CI checks](#test-rules) have their own regression tests. They need Git, Python 3 (checked with 3.12) and Terraform, use synthetic files only, and download nothing. Set `TERRAFORM` to a path to test another version:
+The [CI checks](#test-rules) and the [pipeline](../../tests/ci/test_pipeline.py) have their own regression tests, which one command runs. They need Git, Python 3 (checked with 3.12) and Terraform, use synthetic files only, and download nothing. Set `TERRAFORM` to a path to test another version:
 
 ```bash
 python3 -I tests/ci/test_ci.py

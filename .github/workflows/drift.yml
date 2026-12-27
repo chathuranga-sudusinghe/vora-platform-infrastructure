@@ -1,0 +1,104 @@
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
+
+# Compares AWS with the deployed release once a day. It reports differences and
+# never corrects them. The plan role cannot change resources.
+#
+# GitHub runs scheduled workflows from the default branch, dev. The commands
+# therefore come from dev, and the Terraform code from the deployed release.
+# Treat every log line as public.
+name: Drift check
+
+on:
+  schedule:
+    - cron: "17 1 * * *" # 06:47 in Colombo
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Needs no AWS access, so the schedule stays quiet until the first release.
+  find-release:
+    name: Find release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      exists: ${{ steps.find.outputs.exists }}
+    steps:
+      - name: Check out the repository with its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for a stable release
+        id: find
+        run: python3 -I infra/terraform/pipeline.py find-release
+
+  drift:
+    name: Compare AWS with the release
+    needs: find-release
+    if: needs.find-release.outputs.exists == 'true'
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+    steps:
+      - name: Check out the commands
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform
+        env:
+          VERSION: 1.17.3
+          SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 --proto '=https' -o "$RUNNER_TEMP/terraform.zip" \
+            "https://releases.hashicorp.com/terraform/${VERSION}/terraform_${VERSION}_linux_amd64.zip"
+          echo "$SHA256  $RUNNER_TEMP/terraform.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/terraform.zip" terraform -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Sign in with the plan role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/vora-platform-plan
+          aws-region: ap-south-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+
+      - name: Read the deployed release
+        id: deployed
+        run: python3 -I infra/terraform/pipeline.py read-release
+
+      # Empty before the first deployment.
+      - name: Check out the code of the deployed release
+        if: steps.deployed.outputs.release != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.deployed.outputs.release }}
+          path: deployed
+          persist-credentials: false
+
+      - name: Compare AWS with that code
+        if: steps.deployed.outputs.release != ''
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          RELEASE: ${{ steps.deployed.outputs.release }}
+        run: python3 -I infra/terraform/pipeline.py drift "$GITHUB_WORKSPACE/deployed/infra/terraform"

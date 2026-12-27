@@ -1,0 +1,249 @@
+# Copyright 2026 Chathuranga Sudusinghe
+# SPDX-License-Identifier: Apache-2.0
+
+# Deploys a published stable release: plan, approval by the Owner, apply of that
+# exact plan, verification and a message with the result. The audit stack comes
+# first, so that a working audit trail records every change to the platform stack.
+#
+# Treat every log line as public. infra/terraform/pipeline.py prints only status
+# and, for each plan, its code, digest, storage key, object versions and resource
+# counts. The environments platform-audit and platform-deploy ask for the approval,
+# and AWS trusts each role only in its own environment.
+name: Release
+
+on:
+  release:
+    types:
+      - published
+
+permissions: {}
+
+# One deployment at a time. A release that waits for approval holds its place. Behind
+# it, GitHub keeps only the last run that joined the queue.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE: ${{ github.event.release.tag_name }}
+
+jobs:
+  verify-release:
+    name: Verify release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a stable release of a commit on main
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: python3 -I infra/terraform/pipeline.py verify-release
+
+  plan-audit:
+    name: Plan audit
+    needs: verify-release
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: &aws-permissions
+      contents: read
+      id-token: write
+    outputs: &plan-outputs
+      changed: ${{ steps.plan.outputs.changed }}
+      key: ${{ steps.plan.outputs.key }}
+      version: ${{ steps.plan.outputs.version }}
+      digest: ${{ steps.plan.outputs.digest }}
+      code: ${{ steps.plan.outputs.code }}
+    steps:
+      - &checkout
+        name: Check out the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &install-terraform
+        name: Install Terraform
+        env:
+          VERSION: 1.17.3
+          SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 --proto '=https' -o "$RUNNER_TEMP/terraform.zip" \
+            "https://releases.hashicorp.com/terraform/${VERSION}/terraform_${VERSION}_linux_amd64.zip"
+          echo "$SHA256  $RUNNER_TEMP/terraform.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/terraform.zip" terraform -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - &plan-role
+        name: Sign in with the plan role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/vora-platform-plan
+          aws-region: ap-south-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+
+      - name: Create and store the plan
+        id: plan
+        env: &plan-settings
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: python3 -I infra/terraform/pipeline.py plan audit
+
+  # Waits for the Owner. Without changes there is nothing to approve. The name shows
+  # the same plan code as the message to the Owner.
+  apply-audit:
+    name: Apply audit, plan ${{ needs.plan-audit.outputs.code }}
+    needs: plan-audit
+    if: needs.plan-audit.outputs.changed == 'true'
+    environment: platform-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: *aws-permissions
+    steps:
+      - *checkout
+      - *install-terraform
+
+      - name: Sign in with the audit role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/vora-platform-audit
+          aws-region: ap-south-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+
+      - name: Apply the approved plan
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          PLAN_KEY: ${{ needs.plan-audit.outputs.key }}
+          PLAN_VERSION: ${{ needs.plan-audit.outputs.version }}
+          PLAN_DIGEST: ${{ needs.plan-audit.outputs.digest }}
+        run: python3 -I infra/terraform/pipeline.py apply audit
+
+  # Also confirms that log files arrive and that the alert address is confirmed.
+  check-audit:
+    name: Check audit
+    needs:
+      - plan-audit
+      - apply-audit
+    if: >-
+      !cancelled() && needs.plan-audit.result == 'success' &&
+      (needs.apply-audit.result == 'success' || needs.plan-audit.outputs.changed == 'false')
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions: *aws-permissions
+    steps:
+      - *checkout
+      - *install-terraform
+      - *plan-role
+
+      - name: Check the deployed stack and the log delivery
+        env: *plan-settings
+        run: python3 -I infra/terraform/pipeline.py check audit
+
+  plan-platform:
+    name: Plan platform
+    needs: check-audit
+    if: ${{ !cancelled() && needs.check-audit.result == 'success' }}
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: *aws-permissions
+    outputs: *plan-outputs
+    steps:
+      - *checkout
+      - *install-terraform
+      - *plan-role
+
+      - name: Create and store the plan
+        id: plan
+        env: *plan-settings
+        run: python3 -I infra/terraform/pipeline.py plan platform
+
+  apply-platform:
+    name: Apply platform, plan ${{ needs.plan-platform.outputs.code }}
+    needs: plan-platform
+    if: ${{ !cancelled() && needs.plan-platform.result == 'success' && needs.plan-platform.outputs.changed == 'true' }}
+    environment: platform-deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: *aws-permissions
+    steps:
+      - *checkout
+      - *install-terraform
+
+      - name: Sign in with the deploy role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/vora-platform-deploy
+          aws-region: ap-south-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+
+      - name: Apply the approved plan
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          PLAN_KEY: ${{ needs.plan-platform.outputs.key }}
+          PLAN_VERSION: ${{ needs.plan-platform.outputs.version }}
+          PLAN_DIGEST: ${{ needs.plan-platform.outputs.digest }}
+        run: python3 -I infra/terraform/pipeline.py apply platform
+
+  check-platform:
+    name: Check platform
+    needs:
+      - plan-platform
+      - apply-platform
+    if: >-
+      !cancelled() && needs.plan-platform.result == 'success' &&
+      (needs.apply-platform.result == 'success' || needs.plan-platform.outputs.changed == 'false')
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: *aws-permissions
+    steps:
+      - *checkout
+      - *install-terraform
+      - *plan-role
+
+      - name: Check the deployed stack and the release record
+        env: *plan-settings
+        run: python3 -I infra/terraform/pipeline.py check platform
+
+  report:
+    name: Report result
+    # Runs after a success, a failure, a rejection and a cancellation. A release that
+    # failed the first check gets no AWS credentials, so only GitHub shows it.
+    if: always() && needs.verify-release.result == 'success'
+    needs:
+      - verify-release
+      - plan-audit
+      - apply-audit
+      - check-audit
+      - plan-platform
+      - apply-platform
+      - check-platform
+    environment: platform-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: *aws-permissions
+    steps:
+      - *checkout
+      - *plan-role
+
+      - name: Send the result to the Owner
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 -I infra/terraform/pipeline.py report

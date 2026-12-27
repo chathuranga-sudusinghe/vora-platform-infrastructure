@@ -3,7 +3,8 @@
 """Regression tests for the Terraform checks and the CI quality gate.
 
 The tests import terraform_checks.py and run the gate script taken from
-.github/workflows/ci.yml, so they cover the code that CI uses. The stacks are
+.github/workflows/ci.yml, so they cover the code that CI uses. They also run
+test_pipeline.py, which covers the release and drift workflows. The stacks are
 synthetic, need no providers and never contact AWS.
 
 Run from the repository root:
@@ -673,6 +674,13 @@ class QualityGate(unittest.TestCase):
         command = "python3 -I tests/ci/terraform_checks.py --github-runner --expect-version \"$VERSION\""
         self.assertIn(f"run: {command}\n", terraform)
         self.assertNotIn("continue-on-error", WORKFLOW)
+
+
+# The tests of the release and drift workflows are in their own file.
+spec = importlib.util.spec_from_file_location("test_pipeline", HERE / "test_pipeline.py")
+test_pipeline = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(test_pipeline)
+Commands, Workflows = test_pipeline.Commands, test_pipeline.Workflows
 
 
 if __name__ == "__main__":

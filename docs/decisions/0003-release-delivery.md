@@ -1,6 +1,6 @@
 # 0003: Release delivery and approval
 
-**Status:** Proposed. Release automation with human approval is an approved direction.
+**Status:** Proposed. The Owner directed the implementation on 2026-12-27. Acceptance is recorded with the approval of the pull request that contains it. The [implementation status](#implementation-status) shows what exists today.
 
 ## Context
 
@@ -10,14 +10,28 @@ Deployment should be automatic but must not change AWS without an informed human
 
 - Pull requests run offline checks only.
 - A published stable release on `main` starts deployment. A person publishes it, because [events created with the workflow's `GITHUB_TOKEN`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) do not start release workflows.
-- The plan job saves the plan to private storage and publishes only a digest and resource counts.
-- A [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) requires approval. [Administrator bypass](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) is disabled.
-- The deploy job applies the approved plan after checking its digest, [one deployment at a time](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
-- Verification follows every deployment. Failure raises an alert and does not trigger automatic destruction or rollback.
+- One [workflow](../../.github/workflows/release.yml) deploys `audit` first, checks that log files arrive, and then deploys `platform`. Each stack has its own approval. A stack without changes needs none.
+- The plan job saves the plan to private storage and publishes only its status, code, digest, storage key, object versions and resource counts. The output of every command stays in the plan bucket.
+- The full plan goes to the Owner in a private message, so approval normally needs no search in AWS. The message and the [name of the waiting job](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) show the same plan code, which is the start of the digest and the number of the attempt. The code changes whenever the plan is created again, and stays the same when a partial re-run uses the same plan. If the message with the right code is missing, the summary of the plan job names the stored plan. A message over about 100 KB is replaced by a short one that names the place of the plan.
+- Two [GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), `platform-audit` and `platform-deploy`, require approval. [Administrator bypass](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) is disabled.
+- The apply job downloads one exact [object version](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html) of the plan and compares its SHA-256 digest with the one shown before the approval. It then applies that file, [one deployment at a time](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+- Verification follows every deployment. A new plan must show no changes. For `audit`, the trail must deliver logs and the Owner's own subscription must be confirmed. For `platform`, the release record must show the release.
+- Private messages tell the Owner that a plan waits, and whether the release succeeded or failed. A release that fails the first check gets no AWS credentials, so only GitHub shows that failure. Failure does not trigger automatic destruction or rollback.
+
+## Implementation status
+
+| Part | Status on 2026-12-27 |
+| --- | --- |
+| Workflow, [commands](../../infra/terraform/pipeline.py) and both stacks | Implemented and [tested offline](../evidence/issue-13.md#release-pipeline-validation-evidence) under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
+| GitHub environments with required reviewers | Pending. The Owner [creates them](../../infra/terraform/bootstrap/README.md#github-access) before the AWS roles. |
+| Rejected, failed and successful runs in AWS | Pending |
 
 ## Consequences
 
-- Publishing a release and approving its plan are two separate decisions.
+- Publishing a release and approving its plans are separate decisions.
+- The version ID and digest pass from the plan job to the apply job as job outputs, so they appear in public logs. They give no access to the plan.
+- Plans expire in the plan bucket after [seven days](../../infra/terraform/bootstrap/README.md#inputs) by default, but S3 removes them [later](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html). This is cleanup and not a deadline for approval. Terraform refuses a plan when the state has changed since it was made.
+- While one release waits, GitHub keeps only the last run that joined the queue. Each run deploys the commit of its own tag, so the Owner checks that the run that was kept has the wanted changes. A re-run of an older release can replace a newer one that waits. GitHub offers a [longer queue](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), but the current workflow linter rejects that setting.
 - With one maintainer, the same person may make both. The release candidate is reviewed first under the [review policy](../adoption.md#review-policy), and self-review prevention stays off until a second approver exists.
 - The approval gate needs a public repository on the current plan types, so deployment waits for publication.
 

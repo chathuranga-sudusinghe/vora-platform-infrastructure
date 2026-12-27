@@ -38,6 +38,7 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | [Permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), AWS, checked 2026-12-27 | Maximum permissions of a role | Limits for pipeline roles in [ADR 0004](decisions/0004-identity-and-secrets.md) and [security](security.md) |
 | [IAM OIDC providers](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) | Audience claim | GitHub federation |
 | [Secrets Manager best practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) | Access limits, rotation, monitoring | Secrets design |
+| [CloudTrail data events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html) | S3 object events. Checked 2026-12-27. | Option for the accepted finding AWS-0089 in the [adoption record](adoption.md#accepted-scan-findings) |
 | [CloudTrail security best practices](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) | Log file validation, dedicated log bucket | Audit design |
 | [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Monthly cost budgets, actual and forecast alerts. Checked 2026-12-27. The 2026-12-22 check covered page availability only. | [Account controls](architecture.md#account-controls-managed-by-hand) |
 | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) | Plan expiry and automatic upgrade | Free Plan accounts close when the plan expires. Joining AWS Organizations upgrades the account to a paid plan. |
@@ -51,7 +52,7 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | [Module sources](https://developer.hashicorp.com/terraform/language/modules/configuration) | Git `ref` with a commit SHA | Pinned module reuse |
 | [Style guide](https://developer.hashicorp.com/terraform/language/style) | Formatting | Code conventions |
 | [Tests](https://developer.hashicorp.com/terraform/language/tests) | Test files | Offline module tests |
-| [Plan command](https://developer.hashicorp.com/terraform/cli/commands/plan) | `-refresh-only`, `-detailed-exitcode`, saved plans | Drift checks. Saved plans can contain sensitive data. |
+| [Plan command](https://developer.hashicorp.com/terraform/cli/commands/plan) | `-detailed-exitcode`, `-refresh-only`, saved plans | Drift checks. Saved plans can contain sensitive data. |
 | [Sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) | Ephemeral values, write-only arguments | Keeping secrets out of state. The [secret version resource](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/secretsmanager_secret_version.html.markdown) documents write-only values for Terraform 1.11 and later. |
 | [Providers within modules](https://developer.hashicorp.com/terraform/language/modules/develop/providers) | Provider configuration passed by the caller | Reuse across accounts and regions |
 
@@ -107,6 +108,37 @@ Checked on 2026-12-27 for the [bootstrap stack](../infra/terraform/bootstrap/REA
 | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS | Automatic upgrade | Joining AWS Organizations ends the Free Plan |
 | [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html), AWS | Page availability only | [Account controls](architecture.md#account-controls-managed-by-hand) |
 | [Cost allocation tags](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html), AWS | Page availability only | Tag activation after the first deployment |
+
+### Release pipeline (Issue #13)
+
+Checked on 2026-12-27 for the [audit](../infra/terraform/audit/) and [platform](../infra/terraform/platform/) stacks and the [release](../.github/workflows/release.yml) and [drift](../.github/workflows/drift.yml) workflows.
+
+| Source | Section | Use |
+| --- | --- | --- |
+| [Console sign-in events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html), AWS | Root user, Regions | Regions with a rule that forwards alerts |
+| [Bucket policy for CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-s3-bucket-policy-for-cloudtrail.html), AWS | Policy with `aws:SourceArn` | Log bucket policy |
+| [GetTrailStatus](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_GetTrailStatus.html) and [log file delivery](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/get-and-view-cloudtrail-log-files.html), AWS | Response fields, delivery about every five minutes | Log delivery check |
+| [Event history](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html) and [CloudTrail pricing](https://aws.amazon.com/cloudtrail/pricing/), AWS | 90 days, first copy of management events | Events before the trail exists, and cost |
+| [EventBridge and CloudTrail](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html), AWS | Read-only management events, rule states | Alerts for role use |
+| [Cross-Region events](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-region.html) and [bus to bus](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-bus-to-bus.html), AWS | Targets in another Region, role | Forwarding alerts to the home Region |
+| [Confused deputy prevention](https://docs.aws.amazon.com/eventbridge/latest/userguide/cross-service-confused-deputy-prevention.html), AWS | `aws:SourceArn`, `aws:SourceAccount` | Trust of the forwarder role |
+| [EventBridge condition keys](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) and [pattern operators](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-pattern-operators.html), AWS | `events:TargetArn`, `$or`, `exists` | Limits on alert targets, and event patterns |
+| [SNS access policies](https://docs.aws.amazon.com/sns/latest/dg/sns-access-policy-use-cases.html) and [Subscribe](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html), AWS | `aws:SourceAccount`, confirmation token | Topic policy, and two days to confirm the address |
+| [Publish](https://docs.aws.amazon.com/sns/latest/api/API_Publish.html), AWS | Message size, subject | Full plan in the approval message |
+| [GetSubscriptionAttributes](https://docs.aws.amazon.com/sns/latest/api/API_GetSubscriptionAttributes.html), AWS | `PendingConfirmation` | Check of the Owner's own subscription |
+| [SNS key management](https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html) and [KMS concepts](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html), AWS | Key policy for event sources, AWS-managed keys | Accepted finding on the alert topic |
+| [S3 versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html), AWS | Version IDs | Approval bound to one object version |
+| [Sign-up experiences](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html), AWS | Multi-Region and cross-Region features | Account prerequisite |
+| [Passing a role](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html) and [policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html), AWS | `iam:PassRole`, testing policies | Audit role, and denied-access checks |
+| Service authorization for [CloudTrail](https://docs.aws.amazon.com/service-authorization/latest/reference/list_awscloudtrail.html), [EventBridge](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazoneventbridge.html) and [SNS](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonsns.html), AWS | Actions, resources, condition keys | Audit role policy |
+| [Enhanced Region support](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/guides/enhanced-region-support.html.markdown), HashiCorp | `region` argument | Alert rules in other Regions without extra provider blocks |
+| [Sign-in action source](https://github.com/aws-actions/configure-aws-credentials/blob/789683517d297d8e6dae7a179e3ab5483a61a739/src/helpers.ts), 6.3.3 | Outputs and masking | What GitHub masks |
+| AWS provider source for [trails](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/cloudtrail/trail.go), HashiCorp | API calls | Actions that Terraform needs |
+| [Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [limits](https://docs.github.com/en/actions/reference/limits), GitHub | Automatic creation, administrator bypass, approval time | Environments are protected before the roles exist |
+| REST API for [environments](https://docs.github.com/en/rest/deployments/environments) and [branch policies](https://docs.github.com/en/rest/deployments/branch-policies), GitHub | Reviewers, branch and tag rules | Setup commands |
+| [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts), GitHub | `jobs.<job_id>.name` | Plan code in the name of the waiting job |
+| [Scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), GitHub | Default branch, 60 days without activity | Drift check |
+| [Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations), GitHub | YAML anchors | Shared steps in the release workflow |
 
 ## Licensing
 
@@ -182,7 +214,7 @@ Observed as the latest stable releases on 2026-12-22, except Terraform 1.11.0, w
 | --- | --- | --- |
 | [Terraform](https://github.com/hashicorp/terraform/releases/tag/v1.17.3) | 1.17.3 | `>= 1.11, < 2.0`. CI runs 1.11.0 and 1.17.3. |
 | [AWS provider](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0) | 6.75.0 | `~> 6.37`, locked at 6.75.0 |
-| [configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3) | 6.3.3 | Not used |
+| [configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3) | 6.3.3 | Release and drift workflows, pinned to `789683517d297d8e6dae7a179e3ab5483a61a739`, the commit shown on the tag page |
 | [actions/checkout](https://github.com/actions/checkout/releases/tag/v7.0.1) | 7.0.1 | Pinned to `3d3c42e5aac5ba805825da76410c181273ba90b1`, the commit shown on the release page |
 | [actionlint](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) | 1.7.12 | CI, workflow lint |
 | [ShellCheck](https://github.com/koalaman/shellcheck/releases/tag/v0.12.0) | 0.12.0 | CI, scripts inside workflows |

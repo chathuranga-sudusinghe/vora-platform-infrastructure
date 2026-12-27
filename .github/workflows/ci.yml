@@ -239,6 +239,11 @@ jobs:
       - name: Limit accepted findings to the reviewed resources
         env:
           ACCEPTED: |-
+            AWS-0015 infra/terraform/audit/trail.tf aws_cloudtrail.audit
+            AWS-0089 infra/terraform/audit/trail.tf aws_s3_bucket.audit_logs
+            AWS-0095 infra/terraform/audit/alerts.tf aws_sns_topic.alerts
+            AWS-0132 infra/terraform/audit/trail.tf aws_s3_bucket_server_side_encryption_configuration.audit_logs
+            AWS-0162 infra/terraform/audit/trail.tf aws_cloudtrail.audit
             AWS-0089 infra/terraform/bootstrap/main.tf aws_s3_bucket.terraform_state
             AWS-0089 infra/terraform/bootstrap/plan_storage.tf aws_s3_bucket.terraform_plans
             AWS-0132 infra/terraform/bootstrap/main.tf aws_s3_bucket_server_side_encryption_configuration.terraform_state
