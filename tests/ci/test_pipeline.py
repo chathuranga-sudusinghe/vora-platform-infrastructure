@@ -64,6 +64,7 @@ class Commands(unittest.TestCase):
         self.failing = {}
         self.trail = {"IsLogging": True, "LatestDeliveryTime": pipeline.time.time() - 60}
         self.pending = "false"
+        self.topic = {"SubscriptionsConfirmed": "1", "SubscriptionsPending": "0"}
         self.subscription = change("aws_sns_topic_subscription.owner", "no-op")
         self.subscription["change"]["after"] = {"arn": SUBSCRIPTION}
         self.state = [{"Key": "platform/shared/platform/terraform.tfstate"}]
@@ -120,6 +121,9 @@ class Commands(unittest.TestCase):
         if operation == "get-subscription-attributes":
             self.assertEqual(value("--subscription-arn"), SUBSCRIPTION)
             return {"Attributes": {"PendingConfirmation": self.pending}}
+        if operation == "get-topic-attributes":
+            self.assertEqual(value("--topic-arn"), SUBSCRIPTION.rsplit(":", 1)[0])
+            return {"Attributes": self.topic}
         if operation == "list-objects-v2":
             self.assertEqual(value("--prefix"), "platform/shared/platform/terraform.tfstate")
             return {"Contents": self.state} if self.state else {}
@@ -198,17 +202,18 @@ class Commands(unittest.TestCase):
 
     def test_message_that_hangs_does_not_stop_the_release(self):
         run = self.fake
-
-        def hang(command, **options):
-            if command[1] == "sns":
-                self.assertLessEqual(options["timeout"] or 1e9, 120, "The job needs its time for the plan")
-                raise subprocess.TimeoutExpired([SECRET], options["timeout"])
-            return run(command, **options)
-        with mock.patch.object(pipeline.subprocess, "run", hang):
-            status, public = self.main("plan", "platform")
-        self.assertEqual(status, 0, public)
-        self.assertIn("::warning::Delivery of the message is not confirmed. aws sns publish took longer than", public)
-        self.assertEqual(self.outputs()["code"], CODE)
+        for operation in ("get-topic-attributes", "publish"):
+            def hang(command, **options):
+                if command[2] == operation:
+                    self.assertLessEqual(options["timeout"] or 1e9, 120, "The job needs its time for the plan")
+                    raise subprocess.TimeoutExpired([SECRET], options["timeout"])
+                return run(command, **options)
+            with self.subTest(operation), mock.patch.object(pipeline.subprocess, "run", hang):
+                status, public = self.main("plan", "platform")
+                self.assertEqual(status, 0, public)
+                self.assertIn(
+                    f"::warning::Delivery of the message is not confirmed. aws sns {operation} took longer than", public)
+                self.assertEqual(self.outputs()["code"], CODE)
 
     def test_another_attempt_has_another_code(self):
         """Even the same plan gets a new code, so equal digests cannot confuse two attempts."""
@@ -260,10 +265,15 @@ class Commands(unittest.TestCase):
         self.assertNotIn(EMAIL.encode(), self.stored["platform/shared/audit/logs/7-1-plan.txt"])
 
     def test_missing_topic_does_not_stop_the_first_release(self):
-        self.failing = {"aws sns publish": "An error occurred (NotFound) when calling the Publish operation"}
-        status, public = self.main("plan", "audit")
-        self.assertEqual(status, 0)
-        self.assertIn("::warning::Delivery of the message is not confirmed.", public)
+        for operation in ("get-topic-attributes", "publish"):
+            with self.subTest(operation):
+                self.failing = {f"aws sns {operation}": "An error occurred (NotFound) when calling the operation"}
+                self.messages.clear()
+                status, public = self.main("plan", "audit")
+                self.assertEqual(status, 0)
+                self.assertIn(
+                    f"::warning::Delivery of the message is not confirmed. aws sns {operation} failed", public)
+                self.assertEqual(self.messages, [])
 
     def test_apply_uses_the_approved_version(self):
         status, public = self.main("apply", "platform")
@@ -317,6 +327,61 @@ class Commands(unittest.TestCase):
         self.plan_status["audit"] = 0
         self.subscription = change("aws_sns_topic_subscription.other", "no-op")
         self.assertEqual(self.main("check", "audit")[0], 1)
+
+    def test_check_rejects_another_subscriber(self):
+        self.plan_status["audit"] = 0
+        for confirmed, pending, status in (("1", "0", 0), ("0", "0", 0), ("0", "1", 0), ("2", "0", 1), ("1", "1", 1),
+                                           ("10", "0", 1), (None, "0", 1), ("1", None, 1), ("x", "0", 1)):
+            with self.subTest(confirmed=confirmed, pending=pending):
+                self.clock = 0
+                values = {"SubscriptionsConfirmed": confirmed, "SubscriptionsPending": pending}
+                self.topic = {name: value for name, value in values.items() if value is not None}
+                self.assertEqual(self.main("check", "audit")[0], status)
+
+    def test_check_tries_failed_requests_again_until_the_deadline(self):
+        self.plan_status["audit"] = 0
+        for request in ("cloudtrail get-trail-status", "sns get-subscription-attributes", "sns get-topic-attributes"):
+            error = {f"aws {request}": "An error occurred (InternalError) when calling the operation"}
+            with self.subTest(request):
+                self.clock, self.failing = 0, dict(error)
+
+                def recover(seconds):
+                    self.sleep(seconds)
+                    self.failing.clear()
+                with mock.patch.object(pipeline.time, "sleep", recover):
+                    self.assertEqual(self.main("check", "audit")[0], 0)
+                self.assertEqual(self.clock, pipeline.PAUSE)
+                self.clock, self.failing = 0, dict(error)
+                status, public = self.main("check", "audit")
+                self.assertEqual(status, 1)
+                self.assertIn("::error::aws " + request, public)
+                self.assertGreaterEqual(self.clock, pipeline.WAIT)
+
+    def test_check_limits_the_time_of_a_request(self):
+        self.plan_status["audit"] = 0
+        run, limits = self.fake, []
+
+        def record(command, **options):
+            if command[1] in ("cloudtrail", "sns"):
+                limits.append(options["timeout"])
+            return run(command, **options)
+        with mock.patch.object(pipeline.subprocess, "run", record):
+            self.assertEqual(self.main("check", "audit")[0], 0)
+        self.assertEqual(limits, [pipeline.REQUEST_TIME] * 3)
+
+    def test_plan_is_not_sent_to_another_subscriber(self):
+        for topic, sent in (({"SubscriptionsConfirmed": "1", "SubscriptionsPending": "1"}, 1), ({}, 0)):
+            with self.subTest(topic):
+                self.messages.clear()
+                self.topic = topic
+                status, public = self.main("plan", "platform")
+                self.assertEqual((status, len(self.messages)), (0, sent), public)
+                self.assertEqual(self.outputs()["code"], CODE)
+                for _, message in self.messages:
+                    self.assertIn("more than one subscription", message)
+                    self.assertIn("https://github.example/o/r/actions/runs/7", message)
+                    for private in (self.text, "aws_ssm_parameter", ACCOUNT):
+                        self.assertNotIn(private, message)
 
     def test_check_waits_for_the_first_log_file(self):
         self.plan_status["audit"] = 0
@@ -413,6 +478,7 @@ class Commands(unittest.TestCase):
         for name, patch in (("not confirmed", {"pending": "true"}),
                             ("no recent delivery", {"trail": self.trail | {"LatestDeliveryTime": pipeline.time.time() - 3 * 86400}}),
                             ("stopped", {"trail": self.trail | {"IsLogging": False}}),
+                            ("another subscriber", {"topic": {"SubscriptionsConfirmed": "2", "SubscriptionsPending": "0"}}),
                             ("no access", {"failing": {"terraform plan": "x"}})):
             with self.subTest(name), mock.patch.multiple(self, **patch):
                 self.assertEqual(self.drift()[0], 1)

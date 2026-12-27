@@ -82,12 +82,12 @@ flowchart LR
 1. **Pull request.** Formatting, validation, mock tests, workflow linting, secret scanning and configuration scanning run without AWS access.
 2. **Release.** Publishing a stable `vX.Y.Z` release starts the [release workflow](../.github/workflows/release.yml). Prereleases and commits outside `main` are rejected.
 3. **Audit.** The pipeline plans the `audit` stack. If it changes, the Owner approves and the pipeline applies that plan. It then waits up to 20 minutes for working log delivery and a confirmed alert address.
-4. **Platform plan.** The pipeline stores the saved plan privately, shows only its code, SHA-256 digest, storage key, object versions and resource counts, and sends the Owner a private message with the full plan, or with its place if the message would be too long.
-5. **Approval.** The Owner reads the plan in the message, or in the plan bucket if no message arrived, checks that the waiting job shows the same plan code, and [approves or rejects](../infra/terraform/bootstrap/README.md#approve-a-plan) it.
+4. **Platform plan.** The pipeline stores the saved plan privately, shows only its code, SHA-256 digest, storage key, object versions and resource counts, and sends the Owner a private message with the full plan, or only with its place if the message would be too long. The plan is left out if the alert topic has more than one subscription.
+5. **Approval.** The Owner reads the plan in the message, or in the plan bucket for an `audit` plan or if no message arrived, checks that the waiting job shows the same plan code, and [approves or rejects](../infra/terraform/bootstrap/README.md#approve-a-plan) it.
 6. **Apply.** The apply job downloads that exact object version, checks the digest and applies it. Only [one release](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) runs at a time.
 7. **Verification and result.** A follow-up plan must show no changes and the release record must match. The run shows the result, and the pipeline sends it to the Owner, also after a failure or rejection. Only GitHub shows a release that failed step 2.
 
-A failed deployment stops and sends a message. Recovery uses a reviewed patch release, or an owner-run procedure for urgent cases. The pipeline never destroys resources automatically, although an approved plan can contain a deletion. The audit role has no permission to delete audit resources, so the Owner makes that kind of change by hand. See [ADR 0003](decisions/0003-release-delivery.md).
+A failed deployment stops and sends a message. Recovery uses a new plan, a reviewed patch release, or an [owner-run procedure](../infra/terraform/bootstrap/README.md#recover-an-interrupted-release) for an abandoned lock or a resource that was created halfway. The pipeline never destroys resources automatically, although an approved plan can contain a deletion. The audit role cannot delete the trail, the log bucket, the topic or an alert rule, so the Owner makes that kind of change by hand. It [can remove some settings](../infra/terraform/bootstrap/README.md#controls) of the log bucket. See [ADR 0003](decisions/0003-release-delivery.md).
 
 ### Synchronizing main into dev
 
@@ -165,7 +165,7 @@ Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioni
 | Deployment record | The deployed version in AWS. The workflow run keeps the commit, plan digest, approver, result and time. |
 | Recovery | State bucket versioning, a tested state restore, and bootstrap rebuild from code |
 
-**Recovery target:** restore the state within one working day and lose at most the latest change. The Owner set it on 2026-12-27. It has not been tested. Alert contacts and budget values stay in the Owner's private record.
+**Recovery target:** restore the state within one working day and lose at most the latest change. The Owner set it on 2026-12-27. A restore of an [isolated test state](evidence/issue-13.md#aws-bootstrap-evidence) took 149 seconds. A restore of a real state has not been needed. Alert contacts and budget values stay in the Owner's private record.
 
 ## Retired AWS configuration
 

@@ -21,10 +21,11 @@ Long-lived keys in GitHub are hard to protect and rotate. AWS recommends [tempor
 
 | Part | Status on 2026-12-27 |
 | --- | --- |
-| OIDC provider, three roles, trust policies and three permission boundaries | Implemented as code and tested offline under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13). Created only when the repository is set. |
-| Role that forwards alerts to the home Region | Implemented as code and tested offline. Created with the bootstrap stack. |
+| OIDC provider, three roles, trust policies and three permission boundaries | Deployed under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13), see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
+| Role that forwards alerts to the home Region | Deployed with the bootstrap stack. No rule uses it yet. |
 | Secrets separated by project and environment | One read policy that follows [tags on the role](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html). Implemented as code and tested offline. No secret exists. Roles that use it must [block caller-set tags](../../infra/terraform/bootstrap/README.md#project-secrets). |
-| Subject confirmed from a real token, and denied access in AWS | Pending |
+| Denied access in AWS | Tested with the policy simulator, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
+| Subject confirmed from a real token | Pending. The first plan job confirms it. |
 
 ## Consequences
 

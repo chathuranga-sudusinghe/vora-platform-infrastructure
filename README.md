@@ -41,7 +41,7 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 - **Protected state storage.** One S3 bucket with versioning, encryption, blocked public access and TLS-only access. Its name is reserved to the account. Terraform refuses plans that would destroy it, which does not stop deletion through AWS directly.
 - **Access without stored keys.** GitHub signs in with short-lived tokens. Separate plan, audit and deploy roles each trust one exact repository and environment, and each has its own permission boundary.
 - **Private plans.** Saved plans go to their own private bucket and [expire after a short time](infra/terraform/bootstrap/README.md#inputs), seven days by default.
-- **Release pipeline.** A published release is planned, approved by the Owner, applied from that exact plan and verified. The Owner gets the plan in a private message, compares one short code and approves.
+- **Release pipeline.** A published release is planned, approved by the Owner, applied from that exact plan and verified. The Owner reads the plan, in a private message or, for `audit`, in the private plan bucket. Then the Owner compares one short code and approves. After a failure, the pipeline stops and never [rolls back](infra/terraform/bootstrap/README.md#return-to-an-earlier-version) by itself.
 - **Audit and alerts.** A CloudTrail trail for every Region, a protected log bucket, and email alerts for root activity, role use and changes to security controls. A separate role and approval protect them.
 - **Drift detection.** A daily read-only check compares AWS with the deployed release. It never corrects anything.
 - **State locking.** Backend settings use S3 native lock files.
@@ -121,11 +121,11 @@ The Owner controls merges, releases, AWS access and deployment. AI tools assist 
 
 The [CI workflow](.github/workflows/ci.yml) runs on feature branch pushes and on pull requests to `dev` and `main`. It has no AWS access. See [continuous integration](docs/architecture.md#continuous-integration) for its checks and limits.
 
-The [release workflow](.github/workflows/release.yml) starts when the Owner publishes a stable release. It creates a plan, waits for the Owner's approval, applies that exact plan and checks the result. It deploys `audit` first and `platform` after log delivery is confirmed. It cannot reach AWS until the Owner sets up [GitHub access](infra/terraform/bootstrap/README.md#github-access). See the [delivery design](docs/architecture.md#delivery).
+The [release workflow](.github/workflows/release.yml) starts when the Owner publishes a stable release. It creates a plan, waits for the Owner's approval, applies that exact plan and checks the result. It deploys `audit` first and `platform` after log delivery is confirmed. The Owner set up its [GitHub access](infra/terraform/bootstrap/README.md#github-access) on 2026-12-27. See the [delivery design](docs/architecture.md#delivery).
 
 ## Monitoring and operational reliability
 
-Bucket versioning supports state recovery, and native locking prevents concurrent state changes. Both still need verification in AWS. A tested state restore is required before other stacks rely on the bucket. The [bootstrap guide](infra/terraform/bootstrap/README.md#9-run-an-isolated-restore-drill) describes the restore drill.
+Bucket versioning supports state recovery, and native locking prevents concurrent state changes. Both were [verified in AWS](docs/evidence/issue-13.md#aws-bootstrap-evidence), with a restore drill on an isolated state. The [bootstrap guide](infra/terraform/bootstrap/README.md#9-run-an-isolated-restore-drill) describes the drill.
 
 CloudTrail audit logs, [alerts](docs/security.md#monitoring-and-incidents) and a [daily drift check](.github/workflows/drift.yml) are implemented as code and have not run in AWS. The Owner manages the account budget and cost alerts by hand. See [operations](docs/architecture.md#operations).
 

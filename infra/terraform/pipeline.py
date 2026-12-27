@@ -43,8 +43,8 @@ DRIFT_DELIVERY_AGE = 2 * 24 * 3600
 # This limit is for the complete message. A longer one is replaced by a short one.
 MESSAGE_SIZE = 100_000
 
-# Seconds to send a message. A slow service must not use up the time of the job.
-MESSAGE_TIME = 60
+# Seconds for one request to AWS. A slow service must not use up the time of the job.
+REQUEST_TIME = 60
 SUBSCRIPTION = "aws_sns_topic_subscription.owner"
 
 
@@ -204,14 +204,26 @@ def describe(changes):
     return "\n".join(f"- {'/'.join(actions)}: {address}" for address, actions in changes) or "- outputs only"
 
 
-def notify(work, subject, message, short="The details are in the private logs in the plan bucket."):
+def subscribers(work, **options):
+    """Count the addresses of the alert topic, with those that are not confirmed yet."""
+    attributes = work.aws("sns", "get-topic-attributes", "--topic-arn", topic(), **options).get("Attributes", {})
+    counts = [str(attributes.get(name, "")) for name in ("SubscriptionsConfirmed", "SubscriptionsPending")]
+    if not all(re.fullmatch("[0-9]+", count) for count in counts):
+        raise Stop("Amazon SNS did not return the number of subscriptions.")
+    return sum(map(int, counts))
+
+
+def notify(work, subject, message, short="The details are in the private logs in the plan bucket.", has_plan=False):
     """Send a private message. A failure never hides or changes the result of the run."""
     end = f"\n\nRun: {run_url()}"
     if len((message + end).encode()) > MESSAGE_SIZE:
         message = f"The full message is too long to send.\n\n{short}"
     try:
+        if has_plan and subscribers(work, timeout=REQUEST_TIME) > 1:
+            message = ("The alert topic has more than one subscription, so this message does not contain the plan.\n"
+                       "Do not approve it before you know why. The page of the run shows where the plan is stored.")
         work.aws("sns", "publish", "--topic-arn", topic(), "--subject", f"VORA: {subject}"[:99], "--message", message + end,
-                 timeout=MESSAGE_TIME)
+                 timeout=REQUEST_TIME)
         print("Amazon SNS accepted the message.", flush=True)
     except (Stop, OSError) as error:
         # Before the first deployment of the audit stack, the topic does not exist.
@@ -262,7 +274,8 @@ def plan(stack):
                  f"Stored as: {folder}/plan.txt, version {text_version}, in the bucket {bucket('plans')}")
         notify(work, f"Approve plan {code}? {stack} {release()}",
                f"Release {release()} changes the {stack} stack:\n{describe(changes)}\n\n{guide}\n\n{text}",
-               short=f"Release {release()} changes the {stack} stack. Read the plan in the plan bucket first.\n\n{guide}")
+               short=f"Release {release()} changes the {stack} stack. Read the plan in the plan bucket first.\n\n{guide}",
+               has_plan=True)
 
 
 def apply(stack):
@@ -295,7 +308,7 @@ def seconds_since(value):
 def audit_problem(work, resources, age):
     """Return why the audit trail or its alerts do not work, or None."""
     status = work.aws("cloudtrail", "get-trail-status", "--name",
-                      f"arn:aws:cloudtrail:{REGION}:{account()}:trail/vora-{PROJECT}-audit")
+                      f"arn:aws:cloudtrail:{REGION}:{account()}:trail/vora-{PROJECT}-audit", timeout=REQUEST_TIME)
     if status.get("IsLogging") is not True:
         return "The audit trail is not logging."
     if status.get("LatestDeliveryError") or status.get("LatestDigestDeliveryError"):
@@ -307,10 +320,22 @@ def audit_problem(work, resources, age):
     subscription = ((resources.get(SUBSCRIPTION) or {}).get("after") or {}).get("arn")
     if not subscription:
         return "The subscription of the alert email address does not exist."
-    attributes = work.aws("sns", "get-subscription-attributes", "--subscription-arn", subscription).get("Attributes", {})
+    attributes = work.aws("sns", "get-subscription-attributes", "--subscription-arn", subscription,
+                          timeout=REQUEST_TIME).get("Attributes", {})
     if attributes.get("PendingConfirmation") != "false":
         return "The alert email address is not confirmed. Open the link in the message from AWS, then re-run the failed jobs."
+    # The count can be late, so a lower number is not a problem.
+    if subscribers(work, timeout=REQUEST_TIME) > 1:
+        return "The alert topic has more than one subscription. Only the address of the Owner may receive messages."
     return None
+
+
+def current_audit_problem(work, resources):
+    """Treat a failed request as a problem, so that the check tries again until its deadline."""
+    try:
+        return audit_problem(work, resources, DELIVERY_AGE)
+    except Stop as error:
+        return str(error)
 
 
 def check(stack):
@@ -321,7 +346,7 @@ def check(stack):
             raise Stop(f"The {stack} stack does not match the release.")
         if stack == "audit":
             deadline = time.monotonic() + WAIT
-            while problem := audit_problem(work, resources, DELIVERY_AGE):
+            while problem := current_audit_problem(work, resources):
                 if time.monotonic() >= deadline:
                     raise Stop(problem)
                 print(f"{problem} Checking again.", flush=True)
