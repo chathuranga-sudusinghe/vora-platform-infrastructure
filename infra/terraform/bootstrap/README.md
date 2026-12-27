@@ -2,7 +2,7 @@
 
 Creates the shared base of the platform: the S3 bucket for Terraform state, a private bucket for saved plans, a policy that separates secrets by project, a role that forwards alerts, and, once the [repository is set](#github-access), the GitHub OIDC provider and pipeline roles. The decisions are in [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
 
-**Status:** the bootstrap procedure, the environments and the pipeline roles were completed in AWS on 2026-12-27. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists the results. No release has run yet.
+**Status:** the bootstrap procedure, the environments and the pipeline roles were completed in AWS on 2026-12-27. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists the results. The first release, `v0.1.0`, [followed](../../../docs/evidence/issue-13.md#first-release-evidence) on the same day.
 
 > **Use a fresh clone.** Never run this stack in a folder that holds `.terraform/`, state or plan files from another AWS account. Terraform could contact that backend or offer to migrate its state.
 
@@ -449,7 +449,7 @@ Each role accepts only this [subject](../../../docs/security.md#identity-and-acc
 repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<environment>
 ```
 
-A wrong value stops the sign-in and gives no access. The first plan job of the first release confirms the subject.
+A wrong value stops the sign-in and gives no access. The first job that uses a role confirms its subject. In this account, all three roles were [confirmed](../../../docs/evidence/issue-13.md#first-release-evidence) by the first release.
 
 ### Check denied access
 

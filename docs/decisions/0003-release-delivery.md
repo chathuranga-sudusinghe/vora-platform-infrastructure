@@ -23,9 +23,9 @@ Deployment should be automatic but must not change AWS without an informed human
 
 | Part | Status on 2026-12-27 |
 | --- | --- |
-| Workflow, [commands](../../infra/terraform/pipeline.py) and both stacks | Implemented and [tested offline](../evidence/issue-13.md#release-pipeline-validation-evidence) under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
-| GitHub environments with required reviewers | Created and read back, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). No release has used them. |
-| Rejected, failed and successful runs in AWS | Pending |
+| Workflow, [commands](../../infra/terraform/pipeline.py) and both stacks | Deployed with [`v0.1.0`](../evidence/issue-13.md#first-release-evidence), after [offline tests](../evidence/issue-13.md#release-pipeline-validation-evidence), under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
+| GitHub environments with required reviewers | Created and read back, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). Used for approvals and a rejection. |
+| Rejected, failed and successful runs in AWS | Done, see the [evidence](../evidence/issue-13.md#first-release-evidence) |
 
 ## Consequences
 

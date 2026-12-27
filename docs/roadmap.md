@@ -1,6 +1,6 @@
 # Roadmap
 
-v1.0.0 is the planned stable release. Early `v0.y.z` releases [test the pipeline](architecture.md#early-releases) first. The [future enhancements](#future-enhancements) below are possible directions, not commitments.
+v1.0.0 is the planned stable release. Early `v0.y.z` releases [test the pipeline](architecture.md#early-releases) first, starting with `v0.1.0` on 2026-12-27. The [future enhancements](#future-enhancements) below are possible directions, not commitments.
 
 ## v1.0.0
 

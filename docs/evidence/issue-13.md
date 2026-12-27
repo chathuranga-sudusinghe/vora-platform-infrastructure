@@ -1,4 +1,4 @@
-# Issue #13 evidence: pipeline identity, release pipeline and AWS bootstrap
+# Issue #13 evidence: pipeline identity, release pipeline, AWS bootstrap and first release
 
 Work under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13). Current status is in the [adoption record](../adoption.md).
 
@@ -189,7 +189,7 @@ The sixth review, with the fingerprint `f33650b73ccd216e37feb5b892b18575b93ccef9
 
 ### Limits of the release pipeline evidence
 
-- No release, approval, message, alert or drift check has run on GitHub or in AWS. The first `v0.y.z` release must show a rejected, a failed and a successful run.
+- When these checks ran, no release, approval, message, alert or drift check had run on GitHub or in AWS. The [first release](#first-release-evidence) followed later on the same day.
 - The GitHub environments did not exist when these checks ran. They were [created later](#aws-bootstrap-evidence) on the same day. Their protection cannot be tested offline.
 - The order of real log delivery, email confirmation and alert forwarding is based on documentation.
 - The audit role [can weaken audit settings](../security.md#limits-of-the-audit-role).
@@ -221,7 +221,7 @@ After the run, the guide changed the comparison after migration, the lock test, 
 | Comparison after migration, backend settings, lock test and access checks | Offline, with stand-ins for `aws` and `terraform`. Not run in AWS as written. |
 | Three checks that no role can delete a version of a state | Offline only. The run in AWS had 33 checks, and the guide now has 36. |
 | GitHub setup and readback | Run on GitHub with the same requests. Not covered by an offline test. |
-| Alert test before the approval of `platform` | Not run. It needs the first release. |
+| Alert test before the approval of `platform` | Passed in AWS with the [first release](#first-release-evidence) |
 
 | Check, run locally on 2026-12-27 on uncommitted changes based on `4dd47e4` | Result |
 | --- | --- |
@@ -306,7 +306,54 @@ A short check, with the fingerprint `1cff7b7f4819aa112707158865d0f355da267ac8088
 | The recovery table said that re-running failed jobs always uses the old plan | Limited to a failed apply job |
 | The security guide promised an alert for the first use of the audit role | Corrected |
 
+Codex then reviewed `dde4768e0776d8164e18ecc7756a85a6fce8703c` and found no remaining blockers. The Owner approved that revision, and [pull request #20](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/20) was merged as `c5ace8036d74dc8ba53fe956f19f2afb2a0d815f`.
+
 ### Limits of the bootstrap evidence
 
-- The denied-access checks are simulated. No job from another branch has tried to use a role, and the OIDC subject has not been compared with a real token.
-- No release has run.
+- The denied-access checks are simulated. No job from another branch has tried to use a role.
+- The first use of the roles with a real token is recorded under the [first release](#first-release-evidence).
+
+## First release evidence
+
+The Owner approved `c5ace8036d74dc8ba53fe956f19f2afb2a0d815f` as the release candidate. All 8 checks passed, and [pull request #21](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/21) was merged into `main` as `1c4263e8d01567b276fbe4136e45ec32d7d3356d` with the same files. The Owner published [`v0.1.0`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/releases/tag/v0.1.0) from that commit on 2026-12-27. Account details stay in the Owner's private record.
+
+The [release run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52132909814) has four attempts, all on 2026-12-27. During the last three, the release record carried a test tag that the Owner had added by hand, so that `platform` had a change to plan.
+
+| Attempt | Purpose | Plan code | Result |
+| --- | --- | --- | --- |
+| [1](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52132909814/attempts/1) | First deployment | `audit` `40b50058-1`, `platform` `1ae5504d-1` | **Passed.** Both plans were approved, applied and verified. |
+| [2](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52132909814/attempts/2) | Rejection | `platform` `b8dadcae-2` | **Stopped as expected.** The Owner rejected the plan. The apply job did not run, and the tag was still there afterwards. |
+| [3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52132909814/attempts/3) | Failure | `platform` `ac940f6f-3` | **Failed as expected.** The Owner deleted the stored plan before approving it. The apply job could not download it and stopped before Terraform started. The tag was still there afterwards. |
+| [4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52132909814/attempts/4) | Recovery | `platform` `ec9d5138-4` | **Passed.** A re-run of all jobs made a new plan. After the approval it removed the tag, and the check found no difference. |
+
+| Check | Result |
+| --- | --- |
+| Sign-in through OIDC | The plan, audit and deploy roles accepted the tokens of their environments, which confirms the subject in the trust policies |
+| Plan digest | The apply job compared the digest of the stored plan with the approved one in attempts 1 and 4 |
+| Review of the `audit` plan | The Owner read the stored plan before the approval. It created 21 resources and changed or deleted none. |
+| Log delivery and alert address | Passed in the audit check, after the Owner confirmed the address |
+| Alert test before the approval of `platform` | Passed. Creating and deleting an empty IAM group caused one alert each. |
+| Messages | The Owner received the `platform` plans, with the same code as the waiting job, and the result of every attempt |
+| No plan message for the first `audit` plan | As expected, because the alert topic did not exist yet. The run showed a warning. |
+
+The drift check ran three times on 2026-12-27, started by hand:
+
+| Run | State of AWS | Result |
+| --- | --- | --- |
+| [First](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52139633696) | After the first deployment | **Passed.** No drift in either stack. |
+| [Second](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52140879636) | With a test tag on the release record | **Failed as expected.** It reported drift in `platform` only, and the Owner received the message. |
+| [Third](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52141474646) | After the tag was removed | **Passed.** No drift in either stack. |
+
+After the release, [pull request #22](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/22) brought the merge commit of `main` back into `dev` as `36f9da193802a094ad1ad3a8614cadafaab39298`, without file changes.
+
+### Limits of the first release evidence
+
+- Reported by the Owner: reading the stored `audit` plan, confirming the alert address, deleting the stored plan, the alert test, the messages and the state of the test tag. Public in the linked runs: the job results, the plan codes and counts, and the failed download.
+- The rejection, the failure, the recovery and the test drift used `platform` only. For `audit`, only the successful path was used.
+- No release has changed the version in an existing release record yet. The first one created the record, and attempt 4 only removed the tag. The next release tests this.
+- The failure was caused before Terraform started. A failure during `apply` has not happened, so releasing an abandoned lock and keeping a resource that was created halfway are tested offline only.
+- The scheduled start of the drift check has not been observed yet.
+- No budget notification has been received. The Owner decided on 2026-12-27 not to cause one for a test. The budget alerts are set and their address is verified, as reported by the Owner.
+- A return to an earlier version is not tested, because `v0.1.0` is the first one.
+
+Codex reviewed this record and the related status updates, with the fingerprint `491407b195c2bceab30acdb1c5d309bbb5e3f2ac4c4db3ca7f8171620d7dab0e`. Result: changes required. Three statements in the root README were wrong: the drift check as running daily, the policy simulator as a test of requests from another branch, and unrestricted permissions for the state bucket. They and four suggestions on wording were corrected. Codex could not open the GitHub pages, so it did not verify the linked runs. A short check, with the fingerprint `db92aa00f6f487961cd32153f86027af4a1285cfa626c204339f09e899ae2e78`, found two sentences that were still too broad, on the Owner's access to the state bucket and on tested repository settings. Both were corrected.

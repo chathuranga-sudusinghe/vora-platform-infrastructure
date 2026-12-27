@@ -1,6 +1,6 @@
 # Security
 
-**Status: partly deployed.** State storage, the GitHub environments and the pipeline roles exist since 2026-12-27. The audit trail, the alerts and the first release do not exist yet. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md#aws-bootstrap-evidence) show what is tested and what was checked in AWS. Alignment with a standard is not certification.
+**Status: deployed as an early release.** State storage, the GitHub environments, the pipeline roles, the audit trail and the alerts exist since 2026-12-27. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md#first-release-evidence) show what is tested and what was checked in AWS. Alignment with a standard is not certification.
 
 Report vulnerabilities through the [private reporting policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md).
 
@@ -47,7 +47,7 @@ repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<environment>
 
 The boundaries use explicit denials for storage and other services, because a [resource policy](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) can grant access to a role session despite an implicit denial.
 
-AWS compares the complete subject, so a wrong value stops the sign-in and gives no access. The first plan job confirms it with a real token.
+AWS compares the complete subject, so a wrong value stops the sign-in and gives no access. All three pipeline roles [accepted real tokens](evidence/issue-13.md#first-release-evidence) in the first release.
 
 ### Possible later identities
 

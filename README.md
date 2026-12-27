@@ -5,9 +5,9 @@
   Cloud Engineering · Infrastructure as Code · Secure Delivery · Automation
 </p>
 
-VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It provides secure Terraform state storage, automated quality checks, a release pipeline with human approval, audit logging and alerts. Everything is planned for the `v1.0.0` release.
+VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It provides secure Terraform state storage, automated quality checks, a release pipeline with human approval, audit logging and alerts. The stable release is planned as `v1.0.0`.
 
-> **Partly deployed.** The `bootstrap` stack runs in AWS since 2026-12-27, see the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks and the release pipeline are implemented as code and tested offline. No release has run.
+> **Deployed as an early release.** The `bootstrap`, `audit` and `platform` stacks run in AWS since 2026-12-27, with release `v0.1.0`. See the [evidence](docs/evidence/issue-13.md#first-release-evidence).
 >
 > The CI workflow passed on GitHub for [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8).
 
@@ -30,9 +30,9 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 | --- | --- |
 | Implemented | Terraform code for state and plan storage, account checks, GitHub OIDC, pipeline roles, secrets access, audit logging and alerts. GitHub Actions workflows for continuous integration, releases and drift detection, and required status checks on `dev` and `main` |
 | Validated offline | Formatting, configuration validation, mock-provider tests, pipeline tests, runbook tests and security scans. See [testing](#testing-and-validation). |
-| Deployed | The `bootstrap` stack, 2026-12-27, with the checks in the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence) |
-| Next | An [early `v0.y.z` release](docs/architecture.md#early-releases) that deploys `audit` and `platform` and tests the pipeline in AWS |
-| Planned for `v1.0.0` | The stable release, after that verification |
+| Deployed | The `bootstrap` stack, and `audit` and `platform` with the early release [`v0.1.0`](docs/evidence/issue-13.md#first-release-evidence), 2026-12-27 |
+| Tested in AWS | [State recovery](docs/evidence/issue-13.md#aws-bootstrap-evidence), and [approved, rejected, failed and recovered runs, alerts and drift detection](docs/evidence/issue-13.md#first-release-evidence) |
+| Planned for `v1.0.0` | The stable release, after its [review and approval](docs/architecture.md#implementation-phases) |
 
 ## Implemented capabilities
 
@@ -106,14 +106,14 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 
 | Control | Status |
 | --- | --- |
-| State encryption, versioning, public access blocks and TLS-only access | Implemented as code |
-| Protection against destroying the state bucket through Terraform | Implemented as code. AWS permissions are not yet restricted. |
+| State encryption, versioning, public access blocks and TLS-only access | Deployed |
+| Protection against destroying the state bucket through Terraform | Deployed. The [permission boundaries](infra/terraform/bootstrap/README.md#controls) also stop the pipeline roles from changing or deleting the bucket. The Owner keeps the permission to delete it. |
 | Checks that credentials belong to the approved AWS account | Implemented as code |
 | Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/evidence/issue-7.md#issue-7-integrated-implementation) for the first pull request. |
-| GitHub OIDC, temporary credentials, least-privilege roles and permission boundaries | Implemented as code |
+| GitHub OIDC, temporary credentials, least-privilege roles and permission boundaries | Deployed and used by the first release |
 | Secrets Manager access separated by project and environment | Implemented as code |
-| Human approval of the exact deployment plan, bound by object version and digest | Implemented as code. The GitHub environments are configured. No release has used them. |
-| Audit trail, protected logs and security alerts | Implemented as code |
+| Human approval of the exact deployment plan, bound by object version and digest | Deployed. An approval and a rejection are [tested](docs/evidence/issue-13.md#first-release-evidence). |
+| Audit trail, protected logs and security alerts | Deployed. Log delivery and alerts are [tested](docs/evidence/issue-13.md#first-release-evidence). |
 
 The Owner controls merges, releases, AWS access and deployment. AI tools assist with engineering under [AGENTS.md](AGENTS.md) and receive no AWS credentials. See [security](docs/security.md) for threats, controls and incident handling. Report vulnerabilities through the private [security policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md), and never include credentials, state or plans in an issue.
 
@@ -127,7 +127,7 @@ The [release workflow](.github/workflows/release.yml) starts when the Owner publ
 
 Bucket versioning supports state recovery, and native locking prevents concurrent state changes. Both were [verified in AWS](docs/evidence/issue-13.md#aws-bootstrap-evidence), with a restore drill on an isolated state. The [bootstrap guide](infra/terraform/bootstrap/README.md#9-run-an-isolated-restore-drill) describes the drill.
 
-CloudTrail audit logs, [alerts](docs/security.md#monitoring-and-incidents) and a [daily drift check](.github/workflows/drift.yml) are implemented as code and have not run in AWS. The Owner manages the account budget and cost alerts by hand. See [operations](docs/architecture.md#operations).
+CloudTrail audit logs and [alerts](docs/security.md#monitoring-and-incidents) are active in AWS since 2026-12-27. The [drift check](.github/workflows/drift.yml) is scheduled daily. Runs started by hand [detected a test drift](docs/evidence/issue-13.md#first-release-evidence), and the first scheduled run is not recorded yet. The Owner manages the account budget and cost alerts by hand. See [operations](docs/architecture.md#operations).
 
 ## Testing and validation
 
@@ -184,10 +184,10 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Current limitations
 
-- The release pipeline has never run, so audit logging and alerts do not exist in AWS yet.
-- Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the rule is active but not yet tested.
+- The recovery steps for an abandoned lock and for a resource that was created halfway are tested offline only.
+- Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the same rule is active but not tested, which the Owner accepted.
 - Nine security scan findings on eight resources are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
-- No GitHub job has used the environments or the pipeline roles yet.
+- No job from another branch has tried to use a pipeline role, so that denial is not tested. It rests on the settings of the GitHub environments and the trust policies, which were read back or reviewed.
 - The audit role could [weaken audit settings](docs/security.md#limits-of-the-audit-role). Its approval and alerts are the protection.
 - State and saved plans use S3-managed encryption keys. Customer-managed keys are not configured.
 - One AWS account will hold every environment at first, which limits isolation between them.
@@ -195,7 +195,7 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Roadmap
 
-`v1.0.0` is the planned stable release. An early `v0.y.z` release tests the pipeline first. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining work is the first release and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
+`v1.0.0` is the planned stable release. The early release `v0.1.0` tested the pipeline first. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining work is the stable release. See the [implementation phases](docs/architecture.md#implementation-phases).
 
 Networking, containers, Kubernetes, AI/ML infrastructure and multi-account support are [possible future enhancements](docs/roadmap.md#future-enhancements) with no assigned version.
 
