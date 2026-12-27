@@ -10,8 +10,10 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 
 | Source | Section used | Purpose |
 | --- | --- | --- |
-| Central repository governance v1.2.0 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/intellectual-property.md` | Review, protection, publication and licensing |
-| AI Agent Governance Framework v3.2.0 | `docs/governance-core.md`, `docs/project-adoption.md`, `docs/ai-tool-governance.md` | Agent authority, safeguards and adoption |
+| [Central repository governance](https://github.com/chathuranga-sudusinghe/.github/tree/c9fa06ffd671a35823a057291087fb37ebedd527) v1.4.0, checked 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/adoption.md` | Solo review policy, citation requirements and activation. In effect since 2026-12-27. |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07) v3.3.0, checked 2026-12-27 | `docs/governance-core.md` §§8.5, 9 and 13, `docs/project-adoption.md` | Agent authority, solo review, citations and migration. In effect since 2026-12-27. |
+| Central repository governance v1.2.0, superseded 2026-12-27 | `GOVERNANCE.md`, `docs/repository-security.md`, `docs/repository-setup-checklist.md`, `docs/intellectual-property.md` | Review, protection, publication and licensing |
+| AI Agent Governance Framework v3.2.0, superseded 2026-12-27 | `docs/governance-core.md`, `docs/project-adoption.md`, `docs/ai-tool-governance.md` | Agent authority, safeguards and adoption |
 | AI/ML Engineering Framework v3.0.0 | `framework/profiles.md`, `docs/project-adoption.md` | Voluntary lifecycle and verification methods |
 | VORA Company Operating System | Not reviewed for this record | Private company authority. Applicable clauses are pending. |
 
@@ -33,6 +35,7 @@ Exact pins are kept in the [adoption record](adoption.md#framework-baseline).
 | --- | --- | --- |
 | [Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) | Last updated 16 November 2026 | Architecture review |
 | [IAM security best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) | Temporary credentials for people and workloads | Identity design |
+| [Permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), AWS, checked 2026-12-27 | Maximum permissions of a role | Limits for pipeline roles in [ADR 0004](decisions/0004-identity-and-secrets.md) and [security](security.md) |
 | [IAM OIDC providers](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) | Audience claim | GitHub federation |
 | [Secrets Manager best practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) | Access limits, rotation, monitoring | Secrets design |
 | [CloudTrail security best practices](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html) | Log file validation, dedicated log bucket | Audit design |

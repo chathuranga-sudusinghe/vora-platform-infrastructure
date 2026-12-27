@@ -4,11 +4,11 @@
 
 ## Context
 
-State can contain sensitive data and controls real infrastructure. The storage and roles must exist before the pipeline can use them.
+State can contain [sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) and controls real infrastructure. The storage and roles must exist before the pipeline can use them.
 
 ## Decision
 
-- Use one S3 state bucket per account with versioning, encryption, public access blocks, TLS-only access and deletion protection.
+- Use one S3 state bucket per account with [versioning, encryption, public access blocks, TLS-only access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html) and deletion protection.
 - Create it in the [account regional namespace](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html), so no other account can claim the name.
 - Use S3 native locking. DynamoDB locking is [deprecated](https://developer.hashicorp.com/terraform/language/backend/s3).
 - Use `<project>/<environment>/<stack>/terraform.tfstate` and restrict each role to its prefix.
