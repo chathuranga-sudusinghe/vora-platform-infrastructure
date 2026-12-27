@@ -1,6 +1,6 @@
 # 0003: Release delivery and approval
 
-**Status:** Proposed. The Owner directed the implementation on 2026-12-27. Acceptance is recorded with the approval of the pull request that contains it. The [implementation status](#implementation-status) shows what exists today.
+**Status:** Accepted, 2026-12-27, with [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17). The [implementation status](#implementation-status) shows what exists today.
 
 ## Context
 

@@ -1,14 +1,14 @@
 # 0006: Scheduled drift detection
 
-**Status:** Proposed. The Owner directed a daily read-only check on 2026-12-27, and it is implemented in the [drift workflow](../../.github/workflows/drift.yml). Acceptance, including the standing approval below, is recorded with the approval of the pull request that contains it.
+**Status:** Accepted, 2026-12-27, with [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17). This includes the standing approval below. The check is implemented in the [drift workflow](../../.github/workflows/drift.yml).
 
 ## Context
 
-Manual or unauthorized AWS changes can make Terraform inaccurate. The agent governance baseline reserves [workflow triggers](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#52-owner-only-operations-agents-never-run-them) for the Owner and requires approval of each [specific cloud run](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#61-runs-that-need-approval-tier-2) that an AI tool performs. No clause that lets one approval cover a scheduled job has been identified, so the Owner decides this here.
+Manual or unauthorized AWS changes can make Terraform inaccurate. The agent governance baseline reserves [workflow triggers](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#52-owner-only-operations-agents-never-run-them) for the Owner and requires approval of each [specific cloud run](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#61-runs-that-need-approval-tier-2) that an AI tool performs. No clause that lets one approval cover a scheduled job has been identified, so the Owner decided this here.
 
 ## Decision
 
-- Proposed: enabling the schedule is the Owner's standing approval for one bounded job. The job is a read-only [plan](https://developer.hashicorp.com/terraform/cli/commands/plan) of the `audit` and `platform` stacks, and a check that the trail delivered logs in the past two days and that the alert address is confirmed.
+- Enabling the schedule is the Owner's standing approval for one bounded job. The job is a read-only [plan](https://developer.hashicorp.com/terraform/cli/commands/plan) of the `audit` and `platform` stacks, and a check that the trail delivered logs in the past two days and that the alert address is confirmed.
 - Run it daily with the plan role, which cannot change resources. The role cannot read `bootstrap`, so the Owner checks that stack by hand.
 - Compare AWS with the code of the **deployed** release, found through the release record. [Scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) run from `dev`, which can hold code that is not released yet.
 - Check nothing until the first deployment. A missing release record is accepted only while the `platform` state is missing too.

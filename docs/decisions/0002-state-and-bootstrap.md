@@ -1,6 +1,6 @@
 # 0002: State storage and bootstrap
 
-**Status:** Accepted, 2026-12-22. The Owner directed the audit change on 2026-12-27. Its acceptance is recorded with the approval of the pull request that contains it.
+**Status:** Accepted, 2026-12-22. The Owner accepted the change to a separate audit stack on 2026-12-27, with [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17).
 
 ## Context
 

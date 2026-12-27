@@ -109,7 +109,7 @@ The checks ran locally on 2026-12-27 with Terraform 1.17.3 and AWS provider 6.75
 | `actionlint` on all three workflows | Passed |
 | `trivy config` with the accepted exceptions | Passed. Without them it reports exactly the nine [accepted findings](../adoption.md#accepted-scan-findings). |
 | `gitleaks dir` | No leaks found in the working folder |
-| Terraform 1.11.0 | Not run locally. CI runs it. |
+| Terraform 1.11.0 | Not run locally. [Passed in CI](#merge-of-the-release-pipeline). |
 
 ### Weakening the release pipeline
 
@@ -168,12 +168,24 @@ The fourth review, with the fingerprint `d33cdd86013b85a0b3f9cef1ada524d1b42af46
 | A message service that does not answer could use up the time of the plan job | The pipeline waits at most 60 seconds, shows a warning and continues |
 | The approval text assumed that every message arrives and that every re-run changes the code | It now covers a missing message and a partial re-run that keeps its plan and code |
 
-The fifth review, with the fingerprint `0dd04266c59c19e06e8867975ee82096747653d4681df52df70cce1513e373e7`, confirmed the time limit and found two wrong statements. Result: changes required. A sixth review is pending.
+The fifth review, with the fingerprint `0dd04266c59c19e06e8867975ee82096747653d4681df52df70cce1513e373e7`, confirmed the time limit and found two wrong statements. Result: changes required.
 
 | Finding | Correction |
 | --- | --- |
 | The guide said that only the first approval can need the plan bucket | Removed. The guide, the architecture and the security guide now cover a missing message. |
 | After a timeout, the warning said that no message was sent, which the pipeline cannot know | The warning says that delivery is not confirmed. The success line says only that Amazon SNS accepted the message. |
+
+The sixth review, with the fingerprint `f33650b73ccd216e37feb5b892b18575b93ccef92c27d5a3030c299f8d570239`, covered the last corrections. Result: no blocking findings.
+
+### Merge of the release pipeline
+
+| Item | Record |
+| --- | --- |
+| Pull request | [#17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17) |
+| Reviewed revision | `cea05f63c0986cd5789ea1b124ac885a0e3dffe4`. Its files have the fingerprint of the sixth review. |
+| Checks | All 16 passed, including Terraform 1.11.0, in the [pull request run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52055399035) and the [branch run](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/actions/runs/52055319458) |
+| Owner approval | 2026-12-27, for that revision |
+| Merge | `e70801bf51e96776918e9e41e26781ceb7cdd4e0` in `dev`, 2026-12-27, 04:19 UTC, with the same files |
 
 ### Limits of the release pipeline evidence
 
