@@ -81,3 +81,72 @@ variable "state_bucket_prefix" {
     error_message = "state_bucket_prefix is too long. The complete bucket name must not exceed 63 characters."
   }
 }
+
+variable "plan_bucket_prefix" {
+  description = "Start of the bucket name for saved plans. The account ID, Region and namespace suffix are added to it."
+  type        = string
+  default     = "vora-terraform-plans"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", var.plan_bucket_prefix))
+    error_message = "plan_bucket_prefix must contain only lowercase letters, digits or single hyphens, and start and end with a letter or digit."
+  }
+
+  validation {
+    condition = alltrue([
+      for reserved in ["sthree-", "amzn-s3-demo-"] : !startswith("${var.plan_bucket_prefix}-", reserved)
+    ])
+    error_message = "plan_bucket_prefix must not produce a bucket name that starts with sthree- or amzn-s3-demo-, which Amazon S3 reserves."
+  }
+
+  validation {
+    condition     = length(var.plan_bucket_prefix) + 17 + length(var.aws_region) <= 63
+    error_message = "plan_bucket_prefix is too long. The complete bucket name must not exceed 63 characters."
+  }
+
+  validation {
+    condition     = var.plan_bucket_prefix != var.state_bucket_prefix
+    error_message = "plan_bucket_prefix must differ from state_bucket_prefix, because plans and state use separate buckets."
+  }
+}
+
+variable "plan_retention_days" {
+  description = "Days until a saved plan expires."
+  type        = number
+  default     = 7
+  nullable    = false
+
+  validation {
+    condition     = var.plan_retention_days >= 1 && var.plan_retention_days <= 30 && floor(var.plan_retention_days) == var.plan_retention_days
+    error_message = "plan_retention_days must be a whole number from 1 to 30."
+  }
+}
+
+variable "github_repository" {
+  description = "Repository whose GitHub environments may use the pipeline roles, with its immutable owner and repository IDs. Without it, no OIDC provider or pipeline role is created."
+  type = object({
+    owner         = string
+    owner_id      = string
+    name          = string
+    repository_id = string
+  })
+  default = null
+
+  # These formats also keep wildcards and separators out of the trust policy.
+  validation {
+    condition = var.github_repository == null ? true : (
+      can(regex("^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$", var.github_repository.owner)) &&
+      can(regex("^[A-Za-z0-9._-]+$", var.github_repository.name))
+    )
+    error_message = "github_repository needs the owner and repository names without wildcards, slashes or spaces."
+  }
+
+  validation {
+    condition = var.github_repository == null ? true : (
+      can(regex("^[1-9][0-9]*$", var.github_repository.owner_id)) &&
+      can(regex("^[1-9][0-9]*$", var.github_repository.repository_id))
+    )
+    error_message = "github_repository needs the numeric owner_id and repository_id. Quote them."
+  }
+}

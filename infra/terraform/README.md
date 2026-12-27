@@ -4,8 +4,8 @@ Terraform code for shared platform infrastructure. The [architecture](../../docs
 
 | Path | Purpose | Status |
 | --- | --- | --- |
-| [`bootstrap/`](bootstrap/README.md) | State storage, then OIDC and pipeline roles | State storage implemented and tested offline. Not deployed. |
-| `platform/` | Audit, alerts and budgets | Planned |
+| [`bootstrap/`](bootstrap/README.md) | State and plan storage, GitHub OIDC, pipeline roles, secrets access, audit logging and alerts | Implemented and tested offline, except audit logging and alerts, which are planned. Not deployed. |
+| `platform/` | Release record, then approved shared services | Planned |
 
 ## Rules
 

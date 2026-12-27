@@ -19,7 +19,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 | Untrusted pull request reaches AWS | No AWS access in pull request workflows, read-only workflow tokens, no [privileged trigger](https://docs.github.com/en/actions/reference/security/secure-use) with pull request code |
 | Another repository, branch or workflow assumes a role | Exact OIDC audience and subject, immutable repository IDs, environment tag rules |
 | Compromised action or dependency | Actions [pinned to full commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use), locked providers, reviewed updates |
-| Pipeline increases its own permissions | Identity managed in the owner-applied bootstrap stack, [permission boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) |
+| Pipeline increases its own permissions or hides its actions | Identity, audit logging and alerts managed in the owner-applied bootstrap stack, [permission boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) |
 | Applied change differs from the approved plan | Private saved plan, digest check, single deployment at a time |
 | State or plan is disclosed | Private encrypted storage, per-project access, no plan or state in logs or artifacts |
 | State is lost or damaged | Versioning, native locking, deletion protection, tested restore |
@@ -33,7 +33,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 | --- | --- | --- |
 | Owner administration | Temporary, with multi-factor authentication | Bootstrap, recovery and plan review |
 | Plan role | Read platform configuration and state, manage its lock, and write new plan objects | Plan and drift workflows |
-| Deploy role | Change only `platform` resources, within a permission boundary | Approved deployment job |
+| Deploy role | Change only `platform` resources, within a permission boundary. It has no access to audit logs, the trail, alerts or bucket settings. | Approved deployment job |
 | Project roles | Own state prefix, secrets and resources | Each project |
 
 GitHub includes [immutable owner and repository IDs](https://docs.github.com/en/actions/reference/security/oidc) in the OIDC subject for repositories created after 15 July 2026. Trust policies match the complete subject and the [`sts.amazonaws.com` audience](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws#adding-the-identity-provider-to-aws), for example:
@@ -42,11 +42,13 @@ GitHub includes [immutable owner and repository IDs](https://docs.github.com/en/
 repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<environment>
 ```
 
+The boundary uses explicit denials for storage and other services, because a [resource policy](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) can grant access to a role session despite an implicit denial.
+
 Confirm the subject from a real token before creating the trust policy. The root user is protected with multi-factor authentication, has no access keys and is not used for routine work.
 
 ## Secrets
 
-- [Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) holds secret values under `<project>/<environment>/<name>`. Each project role can read only its own path.
+- [Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html) holds secret values under `<project>/<environment>/<name>`. Each project role can read only its own path, set by [tags on the role](../infra/terraform/bootstrap/README.md#project-secrets).
 - Terraform may manage the secret container, policy and rotation settings. Values are set outside Terraform or through [write-only arguments](https://developer.hashicorp.com/terraform/language/manage-sensitive-data), so they stay out of state and plans.
 - Account IDs and role names are not secrets, but documentation uses placeholders to avoid tying it to one account.
 - On suspected exposure, revoke or rotate first, then investigate.
@@ -83,7 +85,7 @@ The repository has been public since 2026-12-24, by decision of the Owner. The [
 - [ ] **Confidentiality:** retired account references, private company material, names and contact details are reviewed. History is not rewritten.
 - [ ] **Rights and license:** ownership is confirmed and the license is approved and added.
 - [ ] **Controls:** branch and tag rules, workflow permissions and reporting routes are verified, with checks planned for immediately after the change.
-- [ ] **Review:** an AI tool that took no part in the preparation has reviewed the exact disclosure scope, and the Owner has approved it.
+- [ ] **Review:** the exact disclosure scope has the review that the [review policy](adoption.md#review-policy) and any external obligation require, and the Owner has approved it.
 - [ ] **Decision:** the repository owner approves and performs the visibility change, including the GitHub Archive Program choice.
 
 After publication, confirm secret scanning, push protection, dependency alerts, rulesets and environment approval before any AWS role is trusted.
