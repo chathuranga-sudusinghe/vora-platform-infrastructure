@@ -266,6 +266,46 @@ The fourth review, with the fingerprint `67af3cbd1f8989a10ba950c250c825caa1bc51a
 | --- | --- |
 | Medium: the new test did not compare the account, Region and service of a resource | It compares complete resource names (ARNs). The stand-in for `aws` also rejects a role in another account. |
 
+The last check of that correction, with the fingerprint `1136047ce0d6220a0bf0a2959f0157ba5d0c8958a83241c542689ce43e311cd9`, had no blocking findings. The Owner approved `c1b390b03fc5842e8b9bf878a2761cf9d1bbfd01`, and [pull request #19](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/19) was merged as `f8ae2e92892805733e2497a07e8d3c3dc2210d83`.
+
+### Release review
+
+Codex reviewed `f8ae2e92892805733e2497a07e8d3c3dc2210d83` against `main` on 2026-12-27, before the first release. Result: blocked, with five findings. The Owner decided:
+
+| Finding | Decision |
+| --- | --- |
+| High: the audit role can weaken auditing | Accepted before, in [ADR 0002](../decisions/0002-state-and-bootstrap.md#consequences), and kept |
+| High: the audit role can subscribe another address, which nobody would notice | Corrected. A second subscription fails the check, and the message leaves out the plan when the count shows one. |
+| High: a matching code does not prove that the plan in the message is genuine | Accepted for `platform` plans, in [ADR 0003](../decisions/0003-release-delivery.md#consequences). `audit` plans are read in the plan bucket. |
+| High: the audit trail is not checked again after the approval of `platform` | Accepted while `platform` holds only the release record, in [ADR 0003](../decisions/0003-release-delivery.md#consequences) |
+| Medium: no procedure for an interrupted first release | Corrected with a [recovery procedure](../../infra/terraform/bootstrap/README.md#recover-an-interrupted-release), tested offline only |
+
+| Check, run locally on 2026-12-27 on uncommitted changes based on `f8ae2e9` | Result |
+| --- | --- |
+| `terraform fmt -check -recursive infra/terraform` | Passed |
+| `python3 -I tests/ci/test_ci.py` | Passed: 82 tests, 4 of them new |
+| `python3 -I infra/terraform/bootstrap/tests/runbook/test_runbook.py` | Passed: 47 tests, 4 of them new |
+
+In 17 selected cases, one of the new checks was removed or weakened alone, in memory. Two cases were not noticed at first, so tests were added. After that the tests failed every time, as they should.
+
+Codex reviewed these corrections with the fingerprint `7e6dc6df90a67c6f13a5fbe52e02c44f245addeff1bf8c9c4c34fba3319abbdb`. Result: blocked.
+
+| Finding | Decision |
+| --- | --- |
+| High: a late subscription count can still let a second address receive a plan | Accepted, in [ADR 0002](../decisions/0002-state-and-bootstrap.md#consequences). The text above was corrected. |
+| Medium: one failed request could end the audit check | Corrected. The check tries again until its deadline, and each request has a time limit. |
+| High: the recovery steps could not release a lock before the first state existed | Corrected, and tested for both stacks with and without a state |
+| Medium: the recovery steps left out a release record that was created halfway | Corrected. They now cover every resource. |
+| Medium: some statements on alerts, drift and approval were wrong for the first release | Corrected |
+
+A short check, with the fingerprint `1cff7b7f4819aa112707158865d0f355da267ac80880057bb08f2a469ea3d616`, found the pipeline and recovery corrections resolved, and three wrong statements in the documents. Result: blocked.
+
+| Finding | Correction |
+| --- | --- |
+| The guide said that the pipeline cannot delete a resource. The audit role can remove some settings of the log bucket. | Corrected in the guide, the architecture and ADR 0002 |
+| The recovery table said that re-running failed jobs always uses the old plan | Limited to a failed apply job |
+| The security guide promised an alert for the first use of the audit role | Corrected |
+
 ### Limits of the bootstrap evidence
 
 - The denied-access checks are simulated. No job from another branch has tried to use a role, and the OIDC subject has not been compared with a real token.

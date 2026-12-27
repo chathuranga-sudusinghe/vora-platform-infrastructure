@@ -70,6 +70,9 @@ DRILL_RESTORE = block('stop "drill restore"')
 DRILL_AFTER = block('stop "bootstrap state after drill"')
 LOCK_TEST = block('stop "lock test"')
 ACCESS = block('stop "access checks"')
+CONNECT_STACK = block('stop "connect to the stack"')
+UNLOCK = block('stop "release the lock"')
+UNTAINT = block('stop "remove the mark"')
 
 APPLY = "terraform apply"
 MIGRATION = "terraform init -lockfile=readonly -migrate-state"
@@ -519,6 +522,59 @@ class InterruptedMigration(RunbookTest):
         self.assert_passes(RECONNECT, "aws_s3_bucket", objects=[CURRENT], never=("-migrate-state",))
         self.assert_stops(
             RECONNECT, "STOP: reconnect", objects=[CURRENT], never=("aws_s3_bucket",), FAKE_EFFECTIVE_KEY="other")
+
+
+class InterruptedRelease(RunbookTest):
+    STACKS = ("audit", "platform")
+
+    def connect(self, stack):
+        script = CONNECT_STACK.replace('STACK="audit"', f'STACK="{stack}"', 1)
+        self.assertIn(f'STACK="{stack}"', script)
+        return f"mkdir ../{stack}\n" + script
+
+    def stored(self, stack, suffix=""):
+        return version(f"platform/shared/{stack}/terraform.tfstate{suffix}", "s1", body=state())
+
+    def test_connects_before_the_first_state_exists(self):
+        for stack in self.STACKS:
+            with self.subTest(stack):
+                self.assert_passes(
+                    self.connect(stack), f"connected to {stack}", calls=(f"key=platform/shared/{stack}/",),
+                    never=("force-unlock", "untaint"))
+
+    def test_stops_on_a_wrong_backend_or_workspace(self):
+        for name, value, never in (
+            ("FAKE_EFFECTIVE_KEY", KEY, ()), ("FAKE_WORKSPACE", "dev", ("terraform init",)),
+            ("TF_WORKSPACE", "dev", ("terraform init",)),
+        ):
+            with self.subTest(name):
+                self.assert_stops(
+                    self.connect("audit"), "STOP: connect to the stack", never=never, **{name: value})
+        self.assert_stops(CONNECT_STACK, "STOP: connect to the stack", never=("terraform init",))
+
+    def test_unlocks_with_and_without_a_state(self):
+        for stack in self.STACKS:
+            script, held = self.connect(stack) + UNLOCK, self.stored(stack, ".tflock")
+            for objects in ([held], [held, self.stored(stack)]):
+                with self.subTest(stack, objects=len(objects)):
+                    self.assert_passes(script, "lock released", objects=objects)
+            for failure in ("FAKE_RECOVERY_FAILS", "FAKE_LOCK_REMAINS"):
+                with self.subTest(stack, failure=failure):
+                    self.assert_stops(
+                        script, "STOP: release the lock", objects=[held], never=("lock released",), **{failure: "1"})
+
+    def test_untaint_needs_a_state_and_ends_without_a_lock(self):
+        for stack in self.STACKS:
+            script, stored = self.connect(stack) + UNTAINT, self.stored(stack)
+            with self.subTest(stack):
+                self.assert_passes(script, "mark removed", objects=[stored])
+                self.assert_stops(script, "STOP: remove the mark", never=("terraform untaint", "mark removed"))
+                self.assert_stops(
+                    script, "STOP: remove the mark", objects=[stored], never=("mark removed",),
+                    FAKE_RECOVERY_FAILS="1")
+                self.assert_stops(
+                    script, "STOP: remove the mark", objects=[stored, self.stored(stack, ".tflock")],
+                    never=("mark removed",))
 
 
 class RestoreDrill(RunbookTest):

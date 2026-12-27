@@ -21,7 +21,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 | Compromised action or dependency | Actions [pinned to full commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use), locked providers, reviewed updates |
 | Pipeline increases its own permissions or hides its actions | Identity managed in the owner-applied bootstrap stack. Auditing and alerts in their own stack, with a separate role and approval. [Permission boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) |
 | Applied change differs from the approved plan | Private saved plan, bound by S3 object version and SHA-256 digest. Single deployment at a time. |
-| Audit role is misused | Own environment and approval, an alert each time it is used, and no permission to stop the trail or delete logs, the topic or alert rules. [What remains](#limits-of-the-audit-role) |
+| Audit role is misused | Own environment and approval, an alert when it is used (not for the first deployment, which creates the alerts), and no permission to stop the trail or delete logs, the topic or alert rules. [What remains](#limits-of-the-audit-role) |
 | State or plan is disclosed | Private encrypted storage, per-project access, no plan or state in logs or artifacts |
 | State is lost or damaged | Versioning, native locking, deletion protection, tested restore |
 | Secret enters code, state or logs | Secrets Manager, write-only values, secret scanning |
@@ -64,7 +64,7 @@ Every person gets their own identity. Identities and credentials are never share
 
 ### Limits of the audit role
 
-The audit role must be able to change audit settings, so it could weaken them: redirect the trail, turn off an alert rule, shorten retention, change the log bucket or topic policy, or add a dead-letter queue, which [`events:TargetArn`](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) does not cover. Read every audit plan before approving it. An alert reports each use of the role, but a change to alerting could stop later alerts.
+The audit role must be able to change audit settings, so it could weaken them: redirect the trail, turn off an alert rule, shorten retention, change the log bucket or topic policy, or add a dead-letter queue, which [`events:TargetArn`](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) does not cover. It could also subscribe another address to the alerts. The pipeline [counts the subscriptions](https://docs.aws.amazon.com/sns/latest/api/API_GetTopicAttributes.html) before it sends a plan, after each `audit` deployment and in the daily drift check, and more than one is a failure. The count can be late, so a second address could still receive a plan or an alert. The Owner [accepted this](decisions/0002-state-and-bootstrap.md#consequences). Read every audit plan in the plan bucket before approving it. After the first deployment, which creates the alerts, an alert reports each use of the role, but a change to alerting could stop later alerts.
 
 ## Secrets
 
@@ -99,6 +99,8 @@ Alerts and pipeline messages go to one private email address, which the Owner co
 Limits:
 
 - Messages can be late or fail to arrive, and the pipeline does not wait for them. The page of the run always shows a waiting approval and the result.
+- Whoever can publish to the alert topic could send a false message with a real plan code, because the code is public. The [approval steps](../infra/terraform/bootstrap/README.md#approve-a-plan) say when to read the stored plan instead.
+- The release does not notice a trail that stops while a `platform` plan waits for approval. A change to the trail causes an alert, but a delivery failure does not. The daily drift check finds both, but only after the first `platform` deployment.
 - One action can cause two alerts, for example when the root user changes IAM.
 - The alert topic is created by the first audit deployment. Before that, only GitHub shows that an approval is waiting or that a run failed.
 - Root activity and role sign-ins are reported when they are recorded in the home Region, `us-east-1`, `us-east-2` or `us-west-2`. The trail records every Region.

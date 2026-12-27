@@ -30,7 +30,7 @@ The earlier design prohibited module references between repositories. That avoid
 
 | Capability | Status |
 | --- | --- |
-| Stack inputs and separate state keys | Implemented in the bootstrap stack. Not deployed. |
+| Stack inputs and separate state keys | Used by the deployed bootstrap stack, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
 | Compatibility testing of this repository | Implemented in CI. Passed locally and [on GitHub](../evidence/issue-7.md#issue-7-integrated-implementation) with Terraform 1.11.0 and 1.17.3. |
 | Separate project permissions and approvals | Planned with the identity and delivery phases |
 | Shared modules | Not implemented. None is needed yet. |

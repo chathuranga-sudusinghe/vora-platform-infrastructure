@@ -54,7 +54,7 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 | `force_destroy = false` | The provider does not empty the bucket in order to delete it | Mock-tested, and also the provider default |
 | Plan bucket | The same protections as the state bucket, except `prevent_destroy` and the caller identity check. A plan expires after `plan_retention_days`. Its data can then be deleted one day after that version is replaced or expires. S3 [rounds these times up to the next midnight UTC](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html), and [removal can take longer](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html). | Mock-tested |
 | OIDC trust | Accepts only the exact repository, its immutable IDs, the environment and the AWS audience | Complete policy mock-tested |
-| Role policies | The plan role reads both pipeline stacks, holds the state lock, stores plans and private logs, and sends messages. The audit role changes only the audit stack, and the deploy role only the release record. Neither can delete a state file or a resource. All three can list object names in the state bucket, but read only the state of their own stacks. | Complete policies mock-tested |
+| Role policies | The plan role reads both pipeline stacks, holds the state lock, stores plans and private logs, and sends messages. The audit role changes only the audit stack, and the deploy role only the release record. Neither can delete a state file, the trail, a bucket, the topic, an alert rule or the release record. The audit role can remove some settings of the log bucket, such as its [lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketLifecycle.html) and its [public access block](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeletePublicAccessBlock.html), because AWS uses the same permission to set and to remove them. All three can list object names in the state bucket, but read only the state of their own stacks. | Complete policies mock-tested |
 | Permission boundaries | One for each role. Each denies every service and all storage that the role does not need. Only the audit role can change the log bucket settings, and no role can read log files. | Complete policies mock-tested |
 | Alert forwarder role | Trusted only for the forwarding rules of the audit stack, and can only send events to the event bus of the home Region | Complete policies mock-tested |
 | Secrets policy | A role reads only `<project>/<environment>/` secrets that match its own tags | Policy mock-tested |
@@ -525,7 +525,7 @@ Start with a `v0.y.z` release, as described in [early releases](../../../docs/ar
 
 1. Merge the reviewed release pull request from `dev` to `main`, and publish a stable release from `main`. This starts the workflow.
 2. The run shows that `platform-audit` waits for approval. The alert topic does not exist yet, so no message from the pipeline announces this first approval. The page of the run shows where the plan is stored. [Read it there](#approve-a-plan), then approve.
-3. AWS sends a message to the alert address. **Open its link while the audit check is running**, which waits up to 20 minutes. If the check has already failed, open the link, then use **Re-run failed jobs**. The link is valid for [two days](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html). After that, re-run **all** jobs.
+3. AWS sends a message to the alert address. **Open its link while the audit check is running**, which waits up to 20 minutes. If the check has already failed, open the link, then use **Re-run failed jobs**. The link is valid for [two days](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html). After that, AWS [removes the unconfirmed address](https://docs.aws.amazon.com/sns/latest/dg/sns-delete-subscription-topic.html). Re-run **all** jobs, and approve the new plan that adds it again.
 4. When log files arrive and the address is confirmed, the workflow plans `platform` and sends a message with the plan. **Before approving it, test the alerts** while the run waits. With [temporary AWS access](#temporary-aws-access), create and delete an empty IAM group without permissions:
 
    ```bash
@@ -537,6 +537,8 @@ Start with a `v0.y.z` release, as described in [early releases](../../../docs/ar
 5. [Read the plan and approve](#approve-a-plan). If no message arrived, the same section shows where to find the plan.
 6. The run shows the result, and a last message reports it.
 
+If a run stops halfway, see [interrupted releases](#recover-an-interrupted-release). Record the result of every run, also of a rejected or failed one, in the [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence).
+
 ### Approve a plan
 
 The message to the Owner contains the full plan unless it is too long, and the run waits. There are three steps:
@@ -546,6 +548,8 @@ The message to the Owner contains the full plan unless it is too long, and the r
 3. Check that the waiting job shows the same **plan code** as the message, for example `Apply platform, plan 1a2b3c4d-1`. Then approve or reject.
 
 The code is the start of the plan's SHA-256 digest and the number of the attempt. The pipeline sets it in both places. If the codes differ, the plan was created again and the message is out of date. A partial re-run that uses the same plan keeps its code. The pipeline itself makes sure that only the plan with that digest is applied.
+
+The code does not prove that the message is genuine, because the code is public. Read the stored file instead of the message for every `audit` plan, and for any plan that you did not expect. If the alert topic has more than one subscription, the message does not contain the plan. Find the cause before you approve.
 
 A message can hold about 100 KB. For a longer plan the message contains only the code and the place of the plan, and the first approval has no message. A message can also fail to arrive. If you have no message with the code of the waiting job, open the file in the plan bucket. On the page of the run, the summary of the plan job with the same code names its key and version. With [temporary AWS access](#temporary-aws-access):
 
@@ -566,8 +570,71 @@ Publish a release, read the plan and [approve](#approve-a-plan). A stack without
 | Several releases are published while one waits | Only the last run that joined the queue is kept, because [GitHub cancels the others](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency). Each run deploys the commit of its own tag. If the run that was kept lacks a change that you want, re-run or publish the right release. |
 | An older release is re-run | It plans [its own older code](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), which can undo a newer release. Reject that plan unless a rollback is intended. |
 | The pipeline needs a new permission | Change this stack and apply it by hand. The pipeline cannot change its own permissions. |
-| The alert address changes, or an audit resource must be removed | The audit role cannot delete resources, so the Owner makes this change by hand in a separately authorized step. |
+| The alert address changes, or an audit resource must be removed | The audit role cannot delete the trail, the bucket, the topic, a subscription or a rule, so the Owner makes this change by hand in a separately authorized step. |
 | Drift is reported | Decide whether to correct AWS or to change the code and publish a release. |
+
+### Recover an interrupted release
+
+Nothing is rolled back, and what was already created stays. Find the cause first: the run names the job that failed and its private log in the plan bucket. Download the log like a [plan](#approve-a-plan), and delete it after reading.
+
+| What the run or its log shows | Action |
+| --- | --- |
+| A job failed, with none of the problems below | Correct the cause. Re-run **all** jobs, so that a new plan covers only what is missing. **Re-run failed jobs** repeats a failed plan or check job correctly. For a failed apply job it uses the old plan, which Terraform refuses after a change of the state. If the code is wrong, publish a patch release. |
+| `Error acquiring the state lock` | An interrupted job may have left its lock. [Release it](#release-an-abandoned-lock). |
+| A resource `is tainted, so must be replaced` | The resource exists, but a later step of its creation failed. Do not approve a plan that replaces it. The pipeline has no permission to delete most resources, so it could stop halfway again. [Keep it](#keep-a-resource-that-was-created-halfway). |
+| A resource already exists | It was created, but the state was not saved. Stop. Do not delete the resource. Adding it to the state needs its own reviewed procedure. |
+
+For the lock and the tainted resource, connect to the state of that stack. First confirm on GitHub that no release and no drift check is running or waiting. With [temporary AWS access](#temporary-aws-access), prepare a fresh clone and the shell values as in [step 1](#1-prepare-an-isolated-checkout), and check out the tag of the release. In `infra/terraform/bootstrap`:
+
+```bash
+STACK="audit" # or platform
+STACK_KEY="platform/shared/$STACK/terraform.tfstate"
+cd "../$STACK" && default_workspace &&
+  terraform init -input=false -lockfile=readonly -backend-config="bucket=$BUCKET" \
+    -backend-config="key=$STACK_KEY" -backend-config="region=$REGION" -backend-config="encrypt=true" \
+    -backend-config="use_lockfile=true" -backend-config="allowed_account_ids=[\"$ACCOUNT_ID\"]" &&
+  check_backend "$STACK_KEY" && echo "connected to $STACK" || stop "connect to the stack"
+```
+
+This also works when the first job stopped before it stored any state.
+
+#### Release an abandoned lock
+
+The error shows the ID of the lock and when it was created. Continue only if that is the time of the interrupted job. [`force-unlock`](https://developer.hashicorp.com/terraform/cli/commands/force-unlock) removes the lock with that ID and changes no resource:
+
+```bash
+terraform force-unlock "<lock-id>" && lock_free "$STACK_KEY" && echo "lock released" || stop "release the lock"
+```
+
+Then re-run **all** jobs.
+
+#### Keep a resource that was created halfway
+
+Some resources need several steps. For example, the AWS provider [creates the trail and then starts logging](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/cloudtrail/trail.go#L319-L361), and it [writes the release record and then reads it](https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/ssm/parameter.go#L247-L296). If a later step fails, Terraform marks the resource as tainted and wants to replace it.
+
+First look at the resource in AWS. Keep it only if it has the expected name and was created by the interrupted job, for example `/vora/platform/release` for the release record. Otherwise stop. [`untaint`](https://developer.hashicorp.com/terraform/cli/commands/untaint) removes only the mark. Use the address from the log, such as `aws_cloudtrail.audit` or `aws_ssm_parameter.release`:
+
+```bash
+terraform state list && terraform untaint "<address>" && lock_free "$STACK_KEY" && echo "mark removed" || stop "remove the mark"
+```
+
+Then re-run **all** jobs. The new plan shows every setting that is still missing or different, such as logging of the trail. It must not replace or destroy anything.
+
+Delete the clone when the release has succeeded.
+
+### Return to an earlier version
+
+Terraform [does not roll back](https://developer.hashicorp.com/terraform/tutorials/cli/apply) a failed or unwanted change, and the pipeline does not try to. An automatic rollback would be a second change that nobody has read, made while the first problem is not yet understood. The [plan for failed changes](https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_mit_deploy_risks_plan_for_unsucessful_changes.html) is:
+
+| Situation | Action |
+| --- | --- |
+| The cause is known and small | **Fix forward.** Publish a patch release with the correction. This is the normal way, and the only one for the first release, because no earlier version exists. |
+| The last change must be undone | Revert it in a pull request and publish the result as a new patch release. Its plan shows what the return changes. |
+| There is no time for a new release | Re-run **all** jobs of the last good release, and read its plan with care. GitHub allows this for [30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). Publish a matching release afterwards. |
+| The plan of the return deletes or replaces something | Reject it, unless you decided on exactly that deletion. The pipeline can remove [some settings of the log bucket](#controls), but not the main resources. The Owner deletes those by hand in a separately authorized step. |
+| A state file is damaged | Stop every release. S3 keeps the earlier versions. Restoring one needs a freeze, a copy of the current version and its own authorization, as for the [bootstrap state](#restoring-the-bootstrap-state). |
+
+A release that only replaces code does not bring back deleted data.
 
 ## Adding a service to the pipeline
 

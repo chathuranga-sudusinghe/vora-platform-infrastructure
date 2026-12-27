@@ -57,8 +57,9 @@ def find(**wanted):
 def aws(args):
     if args[:2] == ["iam", "simulate-principal-policy"]:
         prefix = f"arn:aws:iam::{os.environ['ACCOUNT_ID']}:role/vora-platform-"
-        role = option(args, "--policy-source-arn").removeprefix(prefix)
-        if role not in ("plan", "audit", "deploy"):
+        source = option(args, "--policy-source-arn")
+        role = source.removeprefix(prefix)
+        if not source.startswith(prefix) or role not in ("plan", "audit", "deploy"):
             unsupported()
         request = f"{role} {option(args, '--action-names')}"
         log(f"aws simulate {request} {option(args, '--resource-arns')}")
@@ -106,10 +107,14 @@ def init(args):
     if not any(item.startswith("-backend-config=") for item in args):
         return
     config = {"profile": None, "endpoints": {"s3": None}}
-    with open("backend.tfbackend", encoding="utf-8") as file:
-        for line in file:
-            name, value = line.split("=", 1)
-            config[name.strip()] = json.loads(value)
+    settings = [item.removeprefix("-backend-config=") for item in args if item.startswith("-backend-config=")]
+    if settings == ["backend.tfbackend"]:
+        with open("backend.tfbackend", encoding="utf-8") as file:
+            settings = list(file)
+    for line in settings:
+        name, value = (part.strip() for part in line.split("=", 1))
+        # On the command line, text has no quotes.
+        config[name] = value if name in ("bucket", "key", "region") and value[:1] != '"' else json.loads(value)
     config["key"] = os.environ.get("FAKE_EFFECTIVE_KEY") or config["key"]
     save(METADATA, {
         "version": 3, "terraform_version": "1.17.3",
@@ -161,6 +166,8 @@ def terraform(args):
             sys.exit(1)
         print(os.environ.get("FAKE_PULL") or find(Key=state_key(), IsLatest=True)["body"])
     elif args == ["state", "list"]:
+        # Terraform fails when the state does not exist yet.
+        find(Key=state_key(), IsLatest=True)
         print("aws_s3_bucket.terraform_state")
     elif args[0] == "apply":
         log("terraform apply " + args[-1])
@@ -171,6 +178,12 @@ def terraform(args):
         print(os.environ.get("FAKE_OUTPUT") or find(Key=state_key(), IsLatest=True)["body"], end="")
     elif args[0] == "plan":
         plan(args)
+    elif args[0] in ("untaint", "force-unlock") and len(args) == 2:
+        log("terraform " + " ".join(args))
+        if os.environ.get("FAKE_RECOVERY_FAILS"):
+            sys.exit(1)
+        if args[0] == "force-unlock" and not os.environ.get("FAKE_LOCK_REMAINS"):
+            put(state_key() + ".tflock", "", marker=True)
     else:
         unsupported()
 
