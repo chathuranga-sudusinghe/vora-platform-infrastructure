@@ -41,7 +41,7 @@ Each change was made alone and then reverted. The Terraform tests failed every t
 
 ### Review
 
-Codex reviewed the first version before the commit, on 2026-12-27. The content had the fingerprint `13b4a55f2499b54ff5fa5542988f4e72dc7ba408a446281f6894da83cddd9966`, which is the SHA-256 of the sorted SHA-256 list of all changed files. Result: changes required, with three High, four Medium and one Low finding. The Owner approved correcting all of them.
+Codex reviewed the first version before the commit, on 2026-12-27. The content had the fingerprint `13b4a55f2499b54ff5fa5542988f4e72dc7ba408a446281f6894da83cddd9966`, which is the SHA-256 of the sorted SHA-256 list of all changed files. Result: changes required, with three High, four Medium and one Low finding. All were accepted for correction.
 
 | Finding | Correction |
 | --- | --- |
@@ -54,7 +54,7 @@ Codex reviewed the first version before the commit, on 2026-12-27. The content h
 | Medium: tests missed some weaker policies and expiry rules | Tests compare the complete policies and check the lifecycle filters |
 | Low: two claims were too broad | Terraform 1.11.0 is recorded as pending for the new tests, and the scan exceptions are reassessed for each bucket |
 
-Codex reviewed the corrected version on the same day, with the fingerprint `d3b8df383c658cf19d01c0c692177681644461a88e4acdde46f82ee192f24273`. Seven findings were resolved. The session tag finding stays partly open until a role that reads secrets exists. Result: changes required, with two new Medium findings. The Owner approved both corrections.
+Codex reviewed the corrected version on the same day, with the fingerprint `d3b8df383c658cf19d01c0c692177681644461a88e4acdde46f82ee192f24273`. Seven findings were resolved. The session tag finding stays partly open until a role that reads secrets exists. Result: changes required, with two new Medium findings. Both were accepted for correction.
 
 | Finding | Correction |
 | --- | --- |
@@ -86,8 +86,8 @@ For the release pipeline, Codex also suggested binding approval to the exact pla
 | --- | --- |
 | Pull request | [#16](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/16) |
 | Reviewed revision | `5007919c1cf37fba0d0b7cf82dbbfa4157ca58db` |
-| Codex result | No blocking findings, as reported by the Owner |
-| Checks | Passed in CI, including Terraform 1.11.0, as reported by the Owner |
+| Codex result | No blocking findings. Chathuranga Sudusinghe ran the review, and its text is not public. |
+| Checks | Passed in CI, including Terraform 1.11.0, checked by Chathuranga Sudusinghe |
 | Merge | `8bfc7189f073afe2081b95b8931a27bb3a5ebaa8` in `dev` |
 
 ### Limits
@@ -128,7 +128,7 @@ The permission boundaries have 5,509 (`audit`), 4,676 (`plan`) and 2,842 (`deplo
 
 ### Review of the release pipeline
 
-Codex reviewed the uncommitted changes on 2026-12-27, with the fingerprint `7f3a0a32fb727429b6288745361e66d4caeb2eb40f6fb208bed3654dde54283c`. Result: changes required, with ten findings. The Owner approved the corrections below.
+Codex reviewed the uncommitted changes on 2026-12-27, with the fingerprint `7f3a0a32fb727429b6288745361e66d4caeb2eb40f6fb208bed3654dde54283c`. Result: changes required, with ten findings. The corrections are below.
 
 | Finding | Correction |
 | --- | --- |
@@ -141,9 +141,9 @@ Codex reviewed the uncommitted changes on 2026-12-27, with the fingerprint `7f3a
 | The drift check failed before the first deployment | It skips only while the record and the `platform` state are both missing |
 | Plan retention was described as a deadline | Wording corrected |
 | The privacy text was too broad | It now lists what is public and what is masked |
-| The account type can block multi-Region features | Added as a prerequisite. The Owner confirmed the advanced sign-up. |
+| The account type can block multi-Region features | Added as a prerequisite. This account has the advanced sign-up. |
 
-Codex reviewed the corrected version on the same day, with the fingerprint `f3bad717bd0d4d7ace8b83805bf0ec56d805c4cffb0a43f69d59a8a9e2b58123`. Six findings were resolved and four partly resolved. Result: changes required, with one new finding. The Owner approved the corrections and asked for automation with a human decision instead of manual steps.
+Codex reviewed the corrected version on the same day, with the fingerprint `f3bad717bd0d4d7ace8b83805bf0ec56d805c4cffb0a43f69d59a8a9e2b58123`. Six findings were resolved and four partly resolved. Result: changes required, with one new finding. The findings were accepted for correction, and the design changed to automation with a human decision instead of manual steps.
 
 | Finding | Correction |
 | --- | --- |
@@ -153,7 +153,7 @@ Codex reviewed the corrected version on the same day, with the fingerprint `f3ba
 | Two documents and two file headers missed public plan details | Plan code, key and object versions added |
 | New: a failed state lookup stopped the drift check without a message | Both lookups use the same message. The skip before the first deployment is unchanged. |
 
-The third review, with the fingerprint `9461204ece0e4822900b6cde86b2555ee0fe0505fb9363f82023d628828b2567`, found three points resolved and three open. Result: changes required. The Owner approved the corrections, and approved in advance the correction of later blocking findings in the same files.
+The third review, with the fingerprint `9461204ece0e4822900b6cde86b2555ee0fe0505fb9363f82023d628828b2567`, found three points resolved and three open. Result: changes required. The findings were accepted for correction, and so were later blocking findings in the same files.
 
 | Finding | Correction |
 | --- | --- |
@@ -161,7 +161,7 @@ The third review, with the fingerprint `9461204ece0e4822900b6cde86b2555ee0fe0505
 | Two plans could share the eight characters of the code | The code also has the number of the attempt |
 | A newer release does not always contain the earlier ones | The text now says that each run deploys the commit of its own tag |
 
-The fourth review, with the fingerprint `d33cdd86013b85a0b3f9cef1ada524d1b42af460b0be6bbf1ecf16e5d9498499`, found two points resolved and two partly resolved. Result: changes required. The corrections follow the Owner's advance approval.
+The fourth review, with the fingerprint `d33cdd86013b85a0b3f9cef1ada524d1b42af460b0be6bbf1ecf16e5d9498499`, found two points resolved and two partly resolved. Result: changes required. They were corrected under the same decision.
 
 | Finding | Correction |
 | --- | --- |
@@ -202,7 +202,7 @@ The Owner ran the [guide](../../infra/terraform/bootstrap/README.md#bootstrap-pr
 | Check | Result |
 | --- | --- |
 | Buckets created and state migrated | Passed |
-| Remote state comparison | **Failed as written.** The migrated state had a new lineage and serial 1. Resources and outputs were identical, S3 held one version, and a plan showed no changes. The Owner accepted the state in S3 as authoritative. |
+| Remote state comparison | **Failed as written.** The migrated state had a new lineage and serial 1. Resources and outputs were identical, S3 held one version, and a plan showed no changes. Decision: the state in S3 is authoritative, because resources and outputs were identical. |
 | Lock test | **Failed as written**, because `terraform console` [takes no lock](https://github.com/hashicorp/terraform/blob/v1.17.3/internal/command/arguments/console.go). Passed with two plans: one got the lock and the other failed with `PreconditionFailed`. |
 | Recovery of a recorded version | Passed |
 | Restore drill | Passed in 149 seconds. The bootstrap state did not change. |
@@ -270,7 +270,7 @@ The last check of that correction, with the fingerprint `1136047ce0d6220a0bf0a29
 
 ### Release review
 
-Codex reviewed `f8ae2e92892805733e2497a07e8d3c3dc2210d83` against `main` on 2026-12-27, before the first release. Result: blocked, with five findings. The Owner decided:
+Codex reviewed `f8ae2e92892805733e2497a07e8d3c3dc2210d83` against `main` on 2026-12-27, before the first release. Result: blocked, with five findings. Decisions:
 
 | Finding | Decision |
 | --- | --- |
@@ -348,12 +348,14 @@ After the release, [pull request #22](https://github.com/chathuranga-sudusinghe/
 
 ### Limits of the first release evidence
 
-- Reported by the Owner: reading the stored `audit` plan, confirming the alert address, deleting the stored plan, the alert test, the messages and the state of the test tag. Public in the linked runs: the job results, the plan codes and counts, and the failed download.
+- Done by hand by Chathuranga Sudusinghe, with private evidence: reading the stored `audit` plan, confirming the alert address, deleting the stored plan, the alert test, the messages and the state of the test tag. Public in the linked runs: the job results, the plan codes and counts, and the failed download.
 - The rejection, the failure, the recovery and the test drift used `platform` only. For `audit`, only the successful path was used.
-- No release has changed the version in an existing release record yet. The first one created the record, and attempt 4 only removed the tag. The next release tests this.
+- `v0.1.0` did not change the version in an existing release record. It created the record, and attempt 4 only removed the tag. For `v1.0.0`, the expected result is no change in `audit` and one update of this record in `platform`.
 - The failure was caused before Terraform started. A failure during `apply` has not happened, so releasing an abandoned lock and keeping a resource that was created halfway are tested offline only.
-- The scheduled start of the drift check has not been observed yet.
-- No budget notification has been received. The Owner decided on 2026-12-27 not to cause one for a test. The budget alerts are set and their address is verified, as reported by the Owner.
+- No scheduled drift check has been observed. The first one was due on 2026-12-28 at 01:17 UTC and had not started when this record was updated. GitHub [can delay or drop](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) scheduled runs.
+- No budget notification has been received. Chathuranga Sudusinghe set up the budget alerts and checked their address in the AWS console. The evidence is private. Causing a notification only for a test was decided against on 2026-12-27.
 - A return to an earlier version is not tested, because `v0.1.0` is the first one.
 
 Codex reviewed this record and the related status updates, with the fingerprint `491407b195c2bceab30acdb1c5d309bbb5e3f2ac4c4db3ca7f8171620d7dab0e`. Result: changes required. Three statements in the root README were wrong: the drift check as running daily, the policy simulator as a test of requests from another branch, and unrestricted permissions for the state bucket. They and four suggestions on wording were corrected. Codex could not open the GitHub pages, so it did not verify the linked runs. A short check, with the fingerprint `db92aa00f6f487961cd32153f86027af4a1285cfa626c204339f09e899ae2e78`, found two sentences that were still too broad, on the Owner's access to the state bucket and on tested repository settings. Both were corrected.
+
+The place for the result of the `v1.0.0` deployment is [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13), so that the files do not change after the release.

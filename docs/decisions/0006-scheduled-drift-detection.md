@@ -4,7 +4,7 @@
 
 ## Context
 
-Manual or unauthorized AWS changes can make Terraform inaccurate. The agent governance baseline reserves [workflow triggers](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#52-owner-only-operations-agents-never-run-them) for the Owner and requires approval of each [specific cloud run](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#61-runs-that-need-approval-tier-2) that an AI tool performs. No clause that lets one approval cover a scheduled job has been identified, so the Owner decided this here.
+Manual or unauthorized AWS changes can make Terraform inaccurate. The agent governance baseline reserves [workflow triggers](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#52-owner-only-operations-agents-never-run-them) for the Owner and requires approval of each [specific cloud run](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#61-runs-that-need-approval-tier-2) that an AI tool performs. No clause that lets one approval cover a scheduled job has been identified, so this decision covers it.
 
 ## Decision
 
@@ -22,6 +22,8 @@ Manual or unauthorized AWS changes can make Terraform inaccurate. The agent gove
 - Drift in identity, audit or state controls is treated as a security incident until explained.
 - The schedule must be monitored, because a job that stops running also hides drift. GitHub [disables schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in a public repository after 60 days without activity. No alert covers this yet, so the monthly review includes it.
 - While a release waits between its two approvals, the check can report the part that is already deployed as drift.
+
+- The check trusts the release record. If the record holds a wrong version that exists as a tag, the check compares AWS with that version and does not report the record itself. If the tag does not exist, the job fails before it can send a message, and only GitHub shows the failure. The Owner compares the record with the last successful release in the monthly review.
 
 ## Alternatives
 
