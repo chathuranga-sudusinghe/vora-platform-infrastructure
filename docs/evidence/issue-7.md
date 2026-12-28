@@ -143,7 +143,7 @@ The Terraform configuration, lock file and tests still have the [Issue #4](issue
 
 This is historical evidence for an earlier, smaller candidate that was not committed. The [integrated implementation](#issue-7-integrated-implementation) replaced it.
 
-The Owner decided on 2026-12-23 that each child issue of Issue #6 has its own branch, review, commit and pull request. The planned Issue #7 commit therefore held the formatting job, the Terraform job and the quality gate for these two. The runbook tests, workflow lint, secret scan and Terraform security scan were to follow with later child issues. The evidence above used the combined workflow with all six checks.
+It was decided on 2026-12-23 that each child issue of Issue #6 has its own branch, review, commit and pull request. The planned Issue #7 commit therefore held the formatting job, the Terraform job and the quality gate for these two. The runbook tests, workflow lint, secret scan and Terraform security scan were to follow with later child issues. The evidence above used the combined workflow with all six checks.
 
 | File in the earlier candidate | SHA-256 |
 | --- | --- |
@@ -193,7 +193,7 @@ The Git tests use small synthetic repositories in `tmp/`, written as plain files
 
 ## Issue #7 integrated implementation
 
-**This is the current implementation.** On 2026-12-23 the Owner widened Issue #7 to include all existing CI work. Commit `5f0284fe41f4652f5e7b9004c3907a682ee82353` in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8) therefore holds 15 files: the Terraform checks, runbook tests, workflow lint, secret scan, security scan, accepted findings and their documentation. It replaces the smaller candidate in the [previous delivery scope](#issue-7-delivery-scope).
+**This is the current implementation.** On 2026-12-23 the scope of Issue #7 was widened to include all existing CI work. Commit `5f0284fe41f4652f5e7b9004c3907a682ee82353` in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8) therefore holds 15 files: the Terraform checks, runbook tests, workflow lint, secret scan, security scan, accepted findings and their documentation. It replaces the smaller candidate in the [previous delivery scope](#issue-7-delivery-scope).
 
 | File at `5f0284f` | SHA-256 |
 | --- | --- |

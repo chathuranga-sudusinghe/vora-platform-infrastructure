@@ -1,6 +1,6 @@
 # 0004: Identity and secrets
 
-**Status:** Accepted, 2026-12-27. The Owner accepted the change to three roles on the same day, with [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17). The [implementation status](#implementation-status) shows what exists today.
+**Status:** Accepted, 2026-12-27. Changed to three roles on the same day, with [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17). The [implementation status](#implementation-status) shows what exists today.
 
 ## Context
 

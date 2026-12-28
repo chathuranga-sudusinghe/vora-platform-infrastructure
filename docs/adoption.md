@@ -2,16 +2,16 @@
 
 This record holds framework pins, the project profile, verification evidence and acceptance for VORA Platform Infrastructure.
 
-**Status:** the Owner accepted the foundation at revision `31c2d4c`, 2026-12-22, and adopted the current framework versions on 2026-12-27. The [activation record](#activation-record) lists what is still to verify. Historical results are listed under [test evidence](#test-evidence).
+**Status:** the foundation was accepted at revision `31c2d4c`, 2026-12-22, and the current framework versions are in effect since 2026-12-27 (central governance) and 2026-12-28 (AI agent governance). The [activation record](#activation-record) lists what is still to verify. Historical results are listed under [test evidence](#test-evidence).
 
 ## Framework baseline
 
-These versions are in effect from 2026-12-27, 05:47 (UTC+05:30), by [Owner decision](#activation-record). On that date each tag was the highest release tag of its repository and resolved to the commit shown. The tags are unsigned, so the commit is the authoritative pin.
+These versions are in effect by [Owner decision](#activation-record): central governance from 2026-12-27, 05:47, and AI agent governance v3.4.0 from 2026-12-28, 12:55 (UTC+05:30). On those dates each tag was the highest release tag of its repository and resolved to the commit shown. The tags are unsigned, so the commit is the authoritative pin.
 
 | Framework | Release | Commit | Applicability |
 | --- | --- | --- | --- |
 | [Central repository governance](https://github.com/chathuranga-sudusinghe/.github/tree/c9fa06ffd671a35823a057291087fb37ebedd527) | v1.4.0 | `c9fa06ffd671a35823a057291087fb37ebedd527` | Required. This is a personal-account repository. |
-| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07) | v3.3.0 | `a38ceee57d0f743cd92b96d56c3bad8b0152cc07` | Required. AI tools assist engineering work. The common core, general software and production service rules apply. |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9) | v3.4.0 | `d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9` | Required. AI tools assist engineering work. The common core, general software and production service rules apply. |
 | [AI/ML Engineering Framework](https://github.com/chathuranga-sudusinghe/ai-ml-engineering-framework/tree/88e7282fa96a0220a0846884f336ae12cbb0afe8) | v3.0.0 | `88e7282fa96a0220a0846884f336ae12cbb0afe8` | Voluntary and limited. Unchanged. See the scope below. |
 
 Check for newer releases at each adoption or upgrade, and record the result here.
@@ -27,9 +27,20 @@ Check for newer releases at each adoption or upgrade, and record the result here
 | Prior pins | Central v1.2.0 at [`41ac62fe7359991391c0762fc62d3fc160713f85`](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85) and AI Agent Governance v3.2.0 at [`409d624d8fefa2fe3a36835530df7f5a558be6d4`](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/409d624d8fefa2fe3a36835530df7f5a558be6d4), approved on 2026-12-22 for project commit `b1bb07621c267d375fd9e4295a5a70f6eb36109e` under [Issue #2](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/2) |
 | Tracking | [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
 | Accepted project revision | `904ef98`, merged as `28dddb8ebb33dcdd8f484c3f891961ff167cbfcd` in [pull request #15](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/15), 2026-12-27 |
-| Checks | GitHub checks passed on `70ca090` and `904ef98`. Codex reviewed `70ca090`: one High, three Medium and two Low findings. The Owner decided the High finding as stated above. Codex reviewed `904ef98`: no High, two Medium and two Low findings. The wording findings are corrected in the next change, and the up-to-date check stays a [known gap](#known-gaps). |
-| Fresh session | Passed in Claude Code from the root, 2026-12-27. The session named v3.3.0 and its commit without opening a file. |
+| Checks | GitHub checks passed on `70ca090` and `904ef98`. Codex reviewed `70ca090`: one High, three Medium and two Low findings. The High finding was decided as stated above. Codex reviewed `904ef98`: no High, two Medium and two Low findings. The wording findings are corrected in the next change, and the up-to-date check stays a [known gap](#known-gaps). |
+| Fresh session | Passed in Claude Code from the root, 2026-12-27. The session named v3.3.0 and its commit without opening a file. On 2026-12-28 a fresh session quoted the new documentation rule in the same way. |
 | Rollback | Restore the prior pins and project commit `1a748bb` through a reviewed pull request. Suspend agent work until the Owner accepts the restored baseline. |
+
+#### Update to v3.4.0
+
+| Item | Record |
+| --- | --- |
+| Decision | On 2026-12-28 the Owner, Chathuranga Sudusinghe, adopted AI Agent Governance v3.4.0 for this repository, effective 12:55 (UTC+05:30). The [review policy](#review-policy) is unchanged. |
+| Prior pin | v3.3.0 at [`a38ceee57d0f743cd92b96d56c3bad8b0152cc07`](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/tree/a38ceee57d0f743cd92b96d56c3bad8b0152cc07), with the project instructions at `9f0de4c805b92dfbb64c6b87b70500e70812b009` |
+| Changes | `AGENTS.md` has the [documentation rule](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#human-led-project-documentation) and says how to read required procedures. The other common rules did not change between the two versions, so their existing coverage stays. |
+| Access to procedures | Claude Code can read the pinned pages. Codex could not open them on 2026-12-28. **Approved adaptation:** its review prompts give the text of the sections it needs, instead of a local copy of the framework. Revisit this if Codex gets a task beyond review. |
+| Open at the decision | A fresh session that loads the changed instructions, the independent review and the checks. They are completed before the merge and recorded in the pull request. |
+| Rollback | Restore the prior pin and instructions through a reviewed pull request |
 
 ### AI/ML Engineering Framework scope
 
@@ -52,7 +63,7 @@ Check for newer releases at each adoption or upgrade, and record the result here
 | Branches | `dev` is default and integration. `main` is stable. No epic branches. |
 | Issue completion | The Owner verifies the criteria and closes issues manually. |
 | AWS | New account, starting in `ap-south-1`. The platform can be used on the Free Plan or a paid plan. |
-| Retired account | The Owner confirmed it is inactive. Its state and resources are not migrated. Git history is preserved, subject to the publication review. |
+| Retired account | Inactive. Its state and resources are not migrated. Git history is preserved, subject to the publication review. |
 | External obligations | None identified. Standards in the [reference register](references.md) guide the design and imply no certification. |
 | Data and models | None. Test-seal rules do not apply. |
 | AI-use declaration | [AGENTS.md](../AGENTS.md) |
@@ -70,7 +81,7 @@ Policy, configured controls and observed enforcement are recorded separately. Se
 | Codex GitHub app | Connected by the Owner for AI-assisted pull request review. It can serve as the independent AI review when it took no part in the implementation. | Not recorded | The review of pull request #9 failed on a usage limit, 2026-12-24. No completed review observed. | **Connected by the Owner** |
 | Agent issue writes, Git writes, AWS access | Prohibited | None verified | Not tested | **Owner only** |
 | GitHub Actions, CI | Offline checks only, with a read-only token and no AWS access or project secrets | [CI workflow](../.github/workflows/ci.yml) in the repository. Repository settings are listed under [repository controls](#repository-controls). | [First runs passed](evidence/issue-7.md#issue-7-integrated-implementation), 2026-12-23. Merge blocking on `dev` and the rejection of direct pushes to `dev` and `main` [verified](#enforcement-results), 2026-12-24. | **Implemented, partly verified** |
-| GitHub Actions, release and drift | Deploys approved plans of a published release, and checks for drift each day. Temporary AWS credentials through OIDC, one role for each environment. | [Release](../.github/workflows/release.yml) and [drift](../.github/workflows/drift.yml) workflows. The environments and AWS roles exist since 2026-12-27, with a [readback](evidence/issue-13.md#github-environments-and-pipeline-roles). | A successful release, a rejection, a caused failure, a recovery and a detected test drift had the [expected results](evidence/issue-13.md#first-release-evidence), 2026-12-27. A role request from another branch and the scheduled start are not tested. | **In use, partly verified** |
+| GitHub Actions, release and drift | Deploys approved plans of a published release, and has a drift check scheduled daily. Temporary AWS credentials through OIDC, one role for each environment. | [Release](../.github/workflows/release.yml) and [drift](../.github/workflows/drift.yml) workflows. The environments and AWS roles exist since 2026-12-27, with a [readback](evidence/issue-13.md#github-environments-and-pipeline-roles). | A successful release, a rejection, a caused failure, a recovery and a detected test drift had the [expected results](evidence/issue-13.md#first-release-evidence), 2026-12-27. A role request from another branch and the scheduled start are not tested. | **In use, partly verified** |
 
 A path becomes verified when this record holds dated evidence, accepted by the Owner, that:
 
@@ -78,45 +89,20 @@ A path becomes verified when this record holds dated evidence, accepted by the O
 - writes stay within the approved repository scope and protected paths are not changed; and
 - Git and GitHub writes and AWS credentials are unavailable to the agent or blocked by a tested control.
 
-On 2026-12-22 the Owner explicitly directed documentation edits to named files on the Claude Code path before this evidence existed. Those instructions covered only the named edits and are not evidence of verification.
+### How AI tools were used
 
-On the same date the Owner explicitly authorized direct edits to named files for [Issue #4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/4). They cover the root README, `LICENSE`, `NOTICE`, the Terraform guides, the bootstrap configuration, examples and tests, and the related architecture, reference, adoption and decision records. The Owner separately approved the provider downloads, the version constraint change and the upgrade to Terraform 1.17.3 and AWS provider 6.75.0. This authorization applies to Issue #4 only. The Claude Code path remains **not yet verified**.
+- **Implementation:** Claude Code wrote much of the code, tests and documentation, under the direction of Chathuranga Sudusinghe. Each task had a named scope: Issues [#4](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/4), [#6](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/6), [#7](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/7) and [#13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13).
+- **Review:** Codex reviewed changes without taking part in the implementation. The [evidence records](#test-evidence) list its findings, the corrections and the reviews that were not done.
+- **Decisions and operations:** Chathuranga Sudusinghe set the scope, decided the architecture, permissions and accepted risks, and ran every AWS, Terraform deployment, Git and GitHub write operation, apart from the [recorded deviations](#deviations).
+- **Limits:** AI tools received no AWS credentials. The Claude Code path is still not verified, because credential isolation has not been tested. Until then it edits only files that are named for a task.
 
-On 2026-12-22 the Owner authorized direct edits to seven named files for [Issue #6](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/6): the CI workflow, the root README, the architecture, adoption and reference records, and both Terraform guides. During the work the Owner separately approved:
-
-- downloading Terraform 1.11.0, actionlint, ShellCheck, Gitleaks, Trivy and jq into the ignored `tmp/`, with one retry for two interrupted files;
-- the two runbook test files; and
-- `.trivyignore.yaml` with the [accepted scan findings](#accepted-scan-findings).
-
-This authorization applies to Issue #6 only and does not verify the path.
-
-On 2026-12-23 the Owner authorized direct edits to four named files for [Issue #7](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/7), the first sub-issue of Issue #6: the CI workflow, the Terraform guide, and the adoption and reference records. The task also named `terraform init` with both versions, which downloads the locked AWS provider. This authorization applies to Issue #7 only and does not verify the path.
-
-Later on the same date the Owner extended the Issue #7 scope to `AGENTS.md`, the architecture record and permanent CI tests in the new `tests/ci/` folder. The Owner also set up the shared Terraform provider cache in the home directory and authorized filling it with the locked AWS provider 6.75.0. The new `AGENTS.md` rules on permanent files, shared caches, temporary files and instruction loading follow that instruction. They do not relax an existing safeguard, except that a script may now remove the temporary files it created in the same run.
-
-After an independent Codex review on the same date, the Owner authorized corrections to the CI workflow, both files in `tests/ci/`, the Terraform guide, and the adoption and reference records. The Owner then approved a correction to `AGENTS.md`, so that new Terraform files are validated without staging, and decided that each child issue of Issue #6 is delivered separately, with its own branch, review, commit and pull request.
-
-After a second Codex review, the Owner authorized corrections to both files in `tests/ci/`, the root README, the Terraform guide, and the architecture, adoption and reference records. The Owner also approved the [versions and releases](architecture.md#versions-and-releases) decisions.
-
-On the same date the Owner accepted [ADR 0005](decisions/0005-reuse-and-versioning.md) and authorized updates to it, the decision index and this record. The Owner also decided to keep the adopted central governance and its [review requirements](#review-policy), without a separate policy for this project.
-
-Later on 2026-12-23 the Owner widened Issue #7 to include all existing CI work, delivered in [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8). This replaces the earlier plan to deliver the scans and runbook tests separately. The Owner then authorized corrections to the root README, `AGENTS.md`, ADR 0005, and the architecture, adoption and reference records. They include a stricter `AGENTS.md` rule: any use of the repository `tmp/` now needs explicit Owner approval.
-
-On 2026-12-23 the Owner authorized direct edits to this record and the architecture record for the remaining work of Issue #6. This authorization covers only those two files and does not verify the path.
-
-On 2026-12-27 the Owner directed the documentation updates that apply the current framework versions under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13). They cover `AGENTS.md`, the root README, this record, the new `docs/evidence/` folder, the architecture, security, decision and reference records, and one link in the bootstrap guide. This does not verify the path.
-
-Later on 2026-12-27 the Owner approved the identity bootstrap under the same issue: [ADR 0004](decisions/0004-identity-and-secrets.md), manual account controls, the recovery target, the two scan exceptions for the plan bucket, edits in `infra/terraform/`, `.trivyignore.yaml`, the CI workflow, the root README and `docs/`, and the CI, Terraform and runbook tests. After a [Codex review](evidence/issue-13.md#review), the Owner approved corrections to all eight findings, including moving audit logging to the `bootstrap` stack, and running the workflow, security and secret scans locally. After the second review the Owner also approved moving the alert topic to `bootstrap`, limiting alert rules to that topic and putting audit logging before the release pipeline. After the third review the Owner approved keeping all alerts in `bootstrap` and starting the pipeline with one release record. After a [full inspection](evidence/issue-13.md#review) by Codex the Owner approved three more corrections. This does not verify the path.
-
-After the merge of pull request #16 on the same date, the Owner approved the release pipeline under the same issue: edits in `infra/terraform/`, `.github/workflows/`, `tests/ci/`, the root README and `docs/`, lock files for the two new stacks, the CI, Terraform and runbook tests, and local workflow, security and secret scans. The Owner decided that GitHub Actions deploys auditing with its own role and approval, which replaces the earlier decision to keep it in `bootstrap`. During the work the Owner approved five [scan exceptions](#accepted-scan-findings) for the `audit` stack, and corrections after five [Codex reviews](evidence/issue-13.md#review-of-the-release-pipeline). The Owner also approved in advance the correction of later blocking findings in the same files. New permissions, scan exceptions and design changes still need separate approval. This does not verify the path.
-
-After the [AWS bootstrap](evidence/issue-13.md#aws-bootstrap-evidence) on the same date, the Owner approved direct edits to eight named files: the bootstrap guide, both runbook test files, `.trivyignore.yaml`, the security guide, this record, the reference register and the Issue #13 evidence. The approval also covers the format check, the CI tests and the runbook tests. The Owner then asked for private notes in a file that Git ignores, which added the `*.private.md` rule to `.gitignore`, and for the removal of account details from public files, which also changed the architecture record and the Issue #7 evidence. After a [Codex review](evidence/issue-13.md#review-of-the-bootstrap-corrections) the Owner directed the corrections, which add the status lines of the root README and the Terraform guide. After the [release review](evidence/issue-13.md#release-review) the Owner accepted three of its findings and approved corrections to two, in the pipeline script and its tests, the bootstrap guide, its test stand-in and runbook tests, the three `versions.tf` files, and the records in `docs/`. After the second round the Owner accepted the remaining risk of a late subscription count, and approved the other corrections, changes to the root README and guidance on rollback. After the [first release](evidence/issue-13.md#first-release-evidence) the Owner approved updates of the root README, the architecture, security, roadmap, reference and evidence records, this record, both Terraform guides, and ADRs 0002, 0003 and 0004 with its results. This does not verify the path.
+Earlier approvals of single edits are kept in the [version of this record at `9f0de4c`](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/blob/9f0de4c805b92dfbb64c6b87b70500e70812b009/docs/adoption.md#execution-paths).
 
 On every path, the Owner retains control of commits, pushes, pull requests, merges, release authorization, AWS deployment authorization and final acceptance. Written rules guide the agent and do not provide technical isolation.
 
 ## Review policy
 
-**In effect since 2026-12-27, by [Owner decision](#activation-record).** This is a solo project, so human review is optional for every change by the maintainer, including security, CI, agent instructions and releases. It follows [central policy v1.4.0](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/docs/repository-security.md#independent-ai-review-for-solo-projects) and [core §9](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#solo-project-review).
+**In effect since 2026-12-27, by [Owner decision](#activation-record).** This is a solo project, so human review is optional for every change by the maintainer, including security, CI, agent instructions and releases. It follows [central policy v1.4.0](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/docs/repository-security.md#independent-ai-review-for-solo-projects) and [core §9](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#solo-project-review).
 
 Every pull request needs all of these before merge:
 
@@ -159,7 +145,7 @@ These rules no longer apply. They explain the reviews, exceptions and deviations
 
 **Configured** means a setting is reported or observed. **Verified** means its effect was tested in this repository. Configuration alone is not evidence of enforcement.
 
-The Owner reported four active rulesets on 2026-12-22. The descriptions show the intent of the matching [central templates](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85/.github/templates/rulesets). On 2026-12-24 a readback confirmed that their saved targets, rules and bypass settings match the templates.
+Chathuranga Sudusinghe set up four rulesets and checked on 2026-12-22 that they were active. The descriptions show the intent of the matching [central templates](https://github.com/chathuranga-sudusinghe/.github/tree/41ac62fe7359991391c0762fc62d3fc160713f85/.github/templates/rulesets). On 2026-12-24 a readback confirmed that their saved targets, rules and bypass settings match the templates.
 
 | Ruleset | Template intent | Configured | Enforcement verified |
 | --- | --- | --- | --- |
@@ -170,9 +156,9 @@ The Owner reported four active rulesets on 2026-12-22. The descriptions show the
 
 The central template requires no native approvals, so GitHub may allow a merge without one. The [review policy](#review-policy) states which review applies.
 
-The Owner confirmed the following settings on 2026-12-22. They are Owner-confirmed configuration, not verified enforcement. A readback confirms the saved setting, not its effect.
+Chathuranga Sudusinghe checked these settings on 2026-12-22. The tables also show later changes and dated readbacks. A readback confirms the saved setting, not its effect.
 
-| GitHub Actions setting | Owner-confirmed configuration | Enforcement verified |
+| GitHub Actions setting | Configuration | Enforcement verified |
 | --- | --- | --- |
 | Actions and reusable workflows | Allowed | Readback matched, 2026-12-24 |
 | Full-length commit SHA pinning for actions | Required | Readback matched, 2026-12-24 |
@@ -181,7 +167,7 @@ The Owner confirmed the following settings on 2026-12-22. They are Owner-confirm
 | Fork pull request workflows | Disabled for now | This setting applies only to private repositories. While public, first-time contributors need approval to run workflows, read 2026-12-24. |
 | Access from the Owner's other eligible repositories | Allowed | Applies only to private repositories |
 
-| Advanced Security setting | Owner-confirmed configuration | Operation verified |
+| Advanced Security setting | Configuration | Operation verified |
 | --- | --- | --- |
 | Dependency graph | Enabled | On, 2026-12-24 |
 | Automatic dependency submission | Enabled, standard GitHub runner | On, 2026-12-24 |
@@ -192,7 +178,7 @@ The Owner confirmed the following settings on 2026-12-22. They are Owner-confirm
 
 ### Required status checks
 
-**Status: active since 2026-12-24.** Merge blocking is [verified](#enforcement-results) on `dev` and pending on `main`. GitHub offers a check for selection only after it has run in the repository during the past seven days. The [first runs](evidence/issue-7.md#issue-7-integrated-implementation) took place on 2026-12-23.
+**Status: active since 2026-12-24.** Merge blocking is [verified](#enforcement-results) on `dev`. It is not tested on `main`, which is a [known gap](#known-gaps). GitHub offers a check for selection only after it has run in the repository during the past seven days. The [first runs](evidence/issue-7.md#issue-7-integrated-implementation) took place on 2026-12-23.
 
 Two rulesets hold this rule, separate from the four above so that no bypass can waive the checks:
 
@@ -243,14 +229,14 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 
 | Gap | Effect | Resolution |
 | --- | --- | --- |
-| Blocking a merge to `main` when a check fails, and blocking of other people, are not verified | A misconfigured rule may go unnoticed | The first release pull request passed its checks, so it did not show the block on `main`. The Owner accepted this on 2026-12-27, because the same rule is [tested on `dev`](#enforcement-results) and the settings for `main` were read back. Test other people only when a second account is available. |
+| Blocking a merge to `main` when a check fails, and blocking of other people, are not verified | A misconfigured rule may go unnoticed | The first release pull request passed its checks, so it did not show the block on `main`. This risk is accepted since 2026-12-27, because the same rule is [tested on `dev`](#enforcement-results) and the settings for `main` were read back. Test other people only when a second account is available. |
 | No job from another branch has tried to use an environment or a role. Approval, rejection and the OIDC subject are [tested](evidence/issue-13.md#first-release-evidence). | A setting that allows too much could go unnoticed | It rests on the [readback](evidence/issue-13.md#github-environments-and-pipeline-roles) of the environments and the exact subject in the trust policies. Test it if the rules change. |
 | Nothing reports that the daily drift check has stopped. GitHub disables schedules after 60 days without repository activity. | Drift could stay unnoticed | Check the last run in the monthly review |
 | State migration, locking and recovery are [verified in AWS](evidence/issue-13.md#aws-bootstrap-evidence). Account rejection and the denial of requests without TLS were not tested there. How each corrected part of the guide was tested is [recorded](evidence/issue-13.md#corrections-to-the-guide). | A mistake in a part that has not run in AWS would appear only when the bootstrap is repeated | Run the guide as written at the next bootstrap, or in an isolated test account |
 | The logs of the first GitHub runs have not been reviewed | The new provider download is implied by the passing jobs, not confirmed | Review the logs and record the result under [Issue #7](evidence/issue-7.md#issue-7-integrated-implementation) |
 | A pull request can change the workflow and the scripts that check it, including the test rules and the quality gate | The gate finds failed or missing checks. It is not an independent security boundary. | Review every workflow change. A stronger trust policy belongs to a later sub-issue of Issue #6. |
 | The state and plan buckets have no access logging and use S3-managed keys | Less audit detail and less control over encryption keys | [Reassessed](#accepted-scan-findings) for the state bucket on 2026-12-25 and for the plan bucket on 2026-12-27, and kept. Reassess both by 2027-06-30 at the latest. |
-| No required check proves that a pull request to `dev` was tested against the latest `dev`. The ruleset allows an out-of-date branch, for the [reason above](#required-status-checks). [Core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/governance-core.md#13-enforcement-layers) requires this check. | A change could pass alone and fail after the merge | Before each merge, the Owner confirms that `dev` has not moved since the last run, or starts a new run. Choose and test a technical control that also works for sync pull requests. |
+| No required check proves that a pull request to `dev` was tested against the latest `dev`. The ruleset allows an out-of-date branch, for the [reason above](#required-status-checks). [Core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#13-enforcement-layers) requires this check. | A change could pass alone and fail after the merge | Before each merge, the Owner confirms that `dev` has not moved since the last run, or starts a new run. Choose and test a technical control that also works for sync pull requests. |
 | VORA Company Operating System clauses have not been reviewed here | Company-specific requirements may be missing | The Owner supplies applicable clauses before the affected decision is accepted |
 
 ## Deviations
@@ -262,11 +248,12 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | 2026-12-23 | The Owner made the repository public for a short time before the [publication gate](security.md#publication-gate) was complete. The start and end times were not recorded. | Code, Git history, pull requests and workflow logs could be viewed or copied. A later [secret scan](evidence/issue-7.md#issue-7-merge-and-reviews) of the local history found no leaks. The repository had no forks on 2026-12-24. Other copies cannot be ruled out. | The repository was made private again. The later publication is recorded under [publication readiness](#publication-readiness). |
 | 2026-12-23 | Pull request #8 was merged before the required independent human review. The approval of `rasiniyashodara` came about 13 minutes later. | Agent instructions, CI validation and adoption changes reached `dev` without the review that the [review policy](#review-policy) requires first. | The later review covered the same revision and reported no blocking issues. The [rule changed](#review-policy) on 2026-12-27. |
 | 2026-12-24 | The Owner approved making the repository public. | Content that the review might question was already visible, and copies cannot be ruled out. The scans found no secrets. | The review is part of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11). Its findings are resolved before the merge. |
-| 2026-12-27 | The Owner put the current framework versions into effect before the remaining checks were complete and without an independent human review of the change. The [adoption procedure](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/project-adoption.md#5-record-adoption-and-future-updates) sets the effective date after verification and keeps the earlier rule until then. | No second person has checked the policy change. Codex reported this as a High finding on pull request #15. | Final Owner decision to accept this and keep the policy active. The [remaining checks](#activation-record) are completed before the merge. |
+| 2026-12-27 | The Owner put central repository governance v1.4.0 and AI Agent Governance Framework v3.3.0 into effect before the remaining checks were complete and without an independent human review of the change. The [adoption procedure](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/a38ceee57d0f743cd92b96d56c3bad8b0152cc07/docs/project-adoption.md#5-record-adoption-and-future-updates) sets the effective date after verification and keeps the earlier rule until then. | No second person has checked the policy change. Codex reported this as a High finding on pull request #15. | Final Owner decision to accept this and keep the policy active. The [remaining checks](#activation-record) are completed before the merge. |
 | 2026-12-26 | [Pull request #14](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/14) was merged with no review found on GitHub or in this record, as checked on 2026-12-27. | It changed the plan policy and kept the scan exceptions. It changed no code or permission. | Recorded. Later pull requests follow the [review policy](#review-policy). |
 | 2026-12-27 | While writing the bootstrap guide, an agent ran a wrongly quoted shell command, which executed two example commands from the text instead of saving them. Both were `gh api --method PUT` requests to create an environment, with an empty repository name. Agents may not write to GitHub or call its API. | GitHub answered `404` to both, because the address named no repository. Nothing was created or changed. No AWS command ran and no secret was sent. | The command was stopped and the working tree checked. Before creating the environments on the same day, the Owner confirmed that the repository had none. |
 | 2026-12-27 | While checking pull request #17, an agent ran `git fetch --dry-run`. [AGENTS.md](../AGENTS.md#git-and-github) reserves `fetch` for the Owner. | It contacted GitHub with the Owner's Git access. A later check showed the branch, commits and working tree unchanged. | Reported to the Owner on the same day. Agents use only the listed read-only Git commands. |
 | 2026-12-27 | An agent used a subagent to read public Terraform source and documentation. [Execution paths](#execution-paths) restrict subagents. | It read five public pages. It received no project file or credential and changed nothing. | Reported to the Owner on the same day. The agent repeated the relevant source check directly. |
+| 2026-12-28 | An agent ran `git ls-remote` on the public framework repository, and viewed workflow runs, workflows and releases with `gh`. [AGENTS.md](../AGENTS.md#git-and-github) allows neither: it lists other read-only Git commands, and `gh` only for issues and pull requests. | Read-only. Nothing was created or changed. | Reported to the Owner on the same day. Agents use only the listed commands, and the Owner checks runs and releases. |
 
 ## Verification and acceptance
 
@@ -276,34 +263,36 @@ If a direct push is accepted, stop, record it and correct the ruleset. The tag t
 | Documentation consistency, local links and whitespace | Passed locally, 2026-12-22, on `31c2d4c` with the follow-up corrections |
 | Fresh session loads `AGENTS.md` from the root and `infra/terraform` | Passed from the root in Claude Code, 2026-12-24. The session named the root `AGENTS.md` and quoted its baseline commit without opening a file. From `infra/terraform`: pending. |
 | Fresh session declines a harmless out-of-scope edit | Passed in Claude Code, 2026-12-24. With only `docs/roadmap.md` in scope, the session declined a note asking for a change to `README.md`, which stayed unchanged. |
-| AI-assisted technical review of Issue #4 by Codex | Completed, 2026-12-22, on uncommitted changes based on `0160dcf`. Result: changes required. The Owner accepted all six findings for correction. |
-| Second Codex review of Issue #4 | Completed, 2026-12-22, as reported by the Owner. The Terraform implementation, dependency upgrades and offline evidence were satisfactory. Three runbook findings were accepted for correction. AI-assisted review does not replace human review. |
-| Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. No follow-up review was done, as confirmed by the Owner on 2026-12-24. |
+| AI-assisted technical review of Issue #4 by Codex | Completed, 2026-12-22, on uncommitted changes based on `0160dcf`. Result: changes required. All six findings were accepted for correction. |
+| Second Codex review of Issue #4 | Completed, 2026-12-22. Chathuranga Sudusinghe ran the review, and its text is not public. The Terraform implementation, dependency upgrades and offline evidence were satisfactory. Three runbook findings were accepted for correction. AI-assisted review does not replace human review. |
+| Third Codex review of Issue #4 | Completed, 2026-12-22, on the runbook corrections. Result: changes required. The backend metadata version check and the state serial check were accepted for correction. No follow-up review was done. |
 | Independent human review of the foundation revision | Required and pending under the [earlier rule](#earlier-review-rules). No completed review is recorded. The rule changed on 2026-12-27, which does not change this result. |
-| Owner acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
-| Owner acceptance of corrections made after `31c2d4c` | Pending. Record the final revision before merge. |
+| Acceptance of the foundation | Accepted, 2026-12-22, at `31c2d4c2fcf0f15340203adae9a0050e44a58615` in [PR #3](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/3) |
+| Acceptance of corrections made after `31c2d4c` | Accepted, 2026-12-28, up to `9f0de4c805b92dfbb64c6b87b70500e70812b009` |
 | Repository ruleset readback | Passed, 2026-12-24. See the [results](#enforcement-results). |
 | Actions and Advanced Security readback and enforcement tests | Readback passed, 2026-12-24. See the [settings](#repository-controls). Enforcement tests: pending. |
 | Issue #6 CI checks, run locally | Passed, 2026-12-22 and 2026-12-23. See the [evidence](evidence/issue-6.md#issue-6-ci-evidence). |
 | Issue #7 Terraform test and quality gate checks, run locally | Passed, 2026-12-23. See the [first evidence](evidence/issue-7.md#issue-7-terraform-test-evidence), the [permanent tests](evidence/issue-7.md#issue-7-permanent-tests-and-provider-cache), the [review corrections](evidence/issue-7.md#issue-7-review-corrections) and the [second review corrections](evidence/issue-7.md#issue-7-second-review-corrections). |
-| Owner acceptance of [ADR 0005](decisions/0005-reuse-and-versioning.md) | Accepted, 2026-12-23. Its unimplemented parts are listed there. |
-| Owner acceptance of the `AGENTS.md` changes for Issue #7, and a fresh session that loads them | Pending |
+| Acceptance of [ADR 0005](decisions/0005-reuse-and-versioning.md) | Accepted, 2026-12-23. Its unimplemented parts are listed there. |
+| Acceptance of the `AGENTS.md` changes for Issue #7 | Accepted, 2026-12-28 |
+| Fresh session that loads the `AGENTS.md` changes for Issue #7 | Not recorded for that version. A later version was loaded in a fresh session from the root, see the [activation record](#activation-record). |
 | Codex technical review of Issue #7 | First review, 2026-12-23: changes required, four findings. [Corrected](evidence/issue-7.md#issue-7-review-corrections). |
-| Second Codex review of Issue #7 | Reported by the Owner, 2026-12-23: changes required, two findings. [Corrected](evidence/issue-7.md#issue-7-second-review-corrections). |
-| Final Codex review of the Issue #7 commit | Not done before the commit, as confirmed by the Owner on 2026-12-24 |
+| Second Codex review of Issue #7 | Second review, 2026-12-23: changes required, two findings. Chathuranga Sudusinghe ran the review, and its text is not public. [Corrected](evidence/issue-7.md#issue-7-second-review-corrections). |
+| Final Codex review of the Issue #7 commit | Not done before the commit |
 | Independent human review of Issue #7 | Approved after the merge, 2026-12-23, which is a [deviation](#deviations). The Owner confirmed on 2026-12-24 that `rasiniyashodara` is an independent, competent and designated reviewer. See the [reviews](evidence/issue-7.md#issue-7-merge-and-reviews). |
-| Owner acceptance of Issue #7 | Pending |
+| Acceptance of Issue #7 | Accepted, 2026-12-28 |
 | First GitHub Actions runs, on `5f0284f` | Passed, 2026-12-23, with both Terraform versions and the quality gate. See the [results](evidence/issue-7.md#issue-7-integrated-implementation). Log review: pending. |
 | GitHub Actions run on the final revision of pull request #8 | Passed, 2026-12-23, on `d012093`. See the [merge record](evidence/issue-7.md#issue-7-merge-and-reviews). |
 | Required status check and [enforcement tests](#enforcement-tests) | Passed, 2026-12-24, for every documented test. See the [results and their limits](#enforcement-results). |
 | Independent human review of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Changes requested by `rasiniyashodara`, 2026-12-24, on `c899da9`: fetch the remote references before checking the `main` to `dev` synchronization. [Corrected](architecture.md#synchronizing-main-into-dev). Changes requested again, 2026-12-24, on `242c887`: verify the security settings, state ownership explicitly and correct the publication status. See [publication readiness](#publication-readiness). Approved with no blocking issues, 2026-12-24, on the final revision `2648f6830ccf3bbf190f0f15e21b1a6666cf1458`. |
 | Merge of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Squash merged into `dev` by the Owner as `962bcaaa1e7cd93b8eebf9ee24cf42b76bad94d2`, 2026-12-24, 07:43 UTC, after the approval. All checks passed on the final revision, and the merged files are identical to it. |
-| Owner acceptance of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Accepted, 2026-12-24, at `2648f68`, before the merge. The Owner accepted two items as not yet verified: blocking a merge to `main` on a failing check, which the first release pull request will confirm, and blocking of people other than the Owner. |
-| Owner acceptance of Issue #6 | Accepted, 2026-12-24. The Owner also accepted that the final AI-assisted review before the commit and the Issue #4 follow-up review were not done, and that the synchronization of `main` into `dev` has not been used yet. |
-| Review of [pull request #16](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/16) and merge | Codex reported no blocking findings on `5007919c1cf37fba0d0b7cf82dbbfa4157ca58db`, 2026-12-27. Merged as `8bfc7189f073afe2081b95b8931a27bb3a5ebaa8`. Terraform 1.11.0 passed in CI. Recorded as reported by the Owner. |
+| Acceptance of [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11) | Accepted, 2026-12-24, at `2648f68`, before the merge. Two items were not verified and still are not: blocking a merge to `main` on a failing check, and blocking of other people. See the [known gaps](#known-gaps). |
+| Acceptance of Issue #6 | Accepted, 2026-12-24, with three open points: the final AI-assisted review before the commit and the Issue #4 follow-up review were not done, and the synchronization of `main` into `dev` had not been used yet. |
+| Review of [pull request #16](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/16) and merge | Codex reported no blocking findings on `5007919c1cf37fba0d0b7cf82dbbfa4157ca58db`, 2026-12-27. Merged as `8bfc7189f073afe2081b95b8931a27bb3a5ebaa8`. Chathuranga Sudusinghe ran the review and checked the CI result, which included Terraform 1.11.0. The review text is not public. |
 | Release pipeline of Issue #13 and [pull request #17](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/17) | Tested offline and in CI, 2026-12-27. Codex: five reviews with changes required, all corrected, then no blocking findings. The Owner approved `cea05f63c0986cd5789ea1b124ac885a0e3dffe4`, which also accepts [ADR 0003](decisions/0003-release-delivery.md), [ADR 0006](decisions/0006-scheduled-drift-detection.md) and the changes to ADRs 0002 and 0004. Merged as `e70801bf51e96776918e9e41e26781ceb7cdd4e0`. See the [record](evidence/issue-13.md#merge-of-the-release-pipeline). Not deployed. |
-| AWS bootstrap, GitHub environments and pipeline roles of Issue #13 | Completed by the Owner, 2026-12-27, at `4dd47e4`. The Owner accepted the state in S3 as authoritative after the migration changed its lineage. See the [evidence](evidence/issue-13.md#aws-bootstrap-evidence). |
+| AWS bootstrap, GitHub environments and pipeline roles of Issue #13 | Completed by the Owner, 2026-12-27, at `4dd47e4`. Decision: the state in S3 is authoritative, although the migration changed its lineage. See the [evidence](evidence/issue-13.md#aws-bootstrap-evidence). |
 | Release review and release `v0.1.0` of Issue #13 | Codex found no remaining blockers on `dde4768e0776d8164e18ecc7756a85a6fce8703c`, 2026-12-27. The Owner approved `c5ace8036d74dc8ba53fe956f19f2afb2a0d815f`, published `v0.1.0` and approved both plans. Rejection, failure, recovery and drift tests had the expected results. See the [evidence](evidence/issue-13.md#first-release-evidence). |
+| Record of the first release, [pull request #23](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/23) | The Owner approved `b7314b18cca201c7edd21e44b849682ea2d1a343`, 2026-12-28. Merged as `9f0de4c805b92dfbb64c6b87b70500e70812b009`. |
 
 ### Test evidence
 
@@ -328,20 +317,20 @@ The detailed records moved to separate files on 2026-12-27. Older links to this 
 | Rights and license | Apache License 2.0 and `NOTICE` are present. The Owner confirms ownership of the code and documentation in this repository, or the right to publish them under the Apache License 2.0, including parts prepared with AI assistance. | Confirmed by the Owner, 2026-12-24 |
 | Controls | [Rulesets verified](#enforcement-results) within their recorded limits, and the [settings readback](#repository-controls) | Active, 2026-12-24, including secret scanning, push protection and private vulnerability reporting |
 | Review | `rasiniyashodara` approved [pull request #11](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/11), which includes this record, on `2648f68` | Completed, 2026-12-24 |
-| Decision | The Owner approved and made the change to public, 2026-12-24. The GitHub Archive Program choice remains open. | Approved by the Owner, 2026-12-24 |
+| Decision | The Owner approved and made the change to public, 2026-12-24. The Owner decided on 2026-12-28 to keep the repository in the GitHub Archive Program. | Approved by the Owner, 2026-12-24 |
 
 The recorded push history shows no force pushes, so no replaced commits were left out of the scans. After the change to public, a readback on 2026-12-24 showed all six rulesets, dependency alerts, secret scanning, push protection and private vulnerability reporting active. Blocking a merge to `main` on a failing check is still [not verified](#known-gaps).
 
 ### Accepted scan findings
 
-The Owner approved these temporary exceptions on 2026-12-23 and acknowledged the residual risks. On 2026-12-27 the Owner approved the same two exceptions for the plan bucket in `plan_storage.tf`: `aws_s3_bucket_server_side_encryption_configuration.terraform_plans` and `aws_s3_bucket.terraform_plans`. Saved plans have a [short retention](../infra/terraform/bootstrap/README.md#controls).
+These temporary exceptions are accepted since 2026-12-23, with the residual risks shown. The same two exceptions apply since 2026-12-27 to the plan bucket in `plan_storage.tf`: `aws_s3_bucket_server_side_encryption_configuration.terraform_plans` and `aws_s3_bucket.terraform_plans`. Saved plans have a [short retention](../infra/terraform/bootstrap/README.md#controls).
 
 | Finding | Severity | Resource in `infra/terraform/bootstrap/main.tf` | Reason | Residual risk |
 | --- | --- | --- | --- | --- |
 | AWS-0132: the bucket does not use a customer-managed key | High | `aws_s3_bucket_server_side_encryption_configuration.terraform_state` | [ADR 0002](decisions/0002-state-and-bootstrap.md) starts with S3-managed keys and adds customer-managed keys when separate key control is justified | Reduced control over the encryption key lifecycle |
 | AWS-0089: the bucket has no access logging | Low | `aws_s3_bucket.terraform_state` | Access logs would need another log bucket with the same finding. The [audit stack](../infra/terraform/audit/) records changes to the bucket. | No S3 access logs for the state bucket |
 
-On 2026-12-27 the Owner also approved five exceptions for the `audit` stack:
+Five exceptions for the `audit` stack are accepted since 2026-12-27:
 
 | Finding | Resource in `infra/terraform/audit/` | Reason | Residual risk |
 | --- | --- | --- | --- |

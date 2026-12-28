@@ -1,6 +1,6 @@
 # Security
 
-**Status: deployed as an early release.** State storage, the GitHub environments, the pipeline roles, the audit trail and the alerts exist since 2026-12-27. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md#first-release-evidence) show what is tested and what was checked in AWS. Alignment with a standard is not certification.
+**Status: deployed.** State storage, the GitHub environments, the pipeline roles, the audit trail and the alerts exist since 2026-12-27. The [adoption record](adoption.md) and the [evidence](evidence/issue-13.md#first-release-evidence) show what is tested and what was checked in AWS. Alignment with a standard is not certification.
 
 Report vulnerabilities through the [private reporting policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md).
 
@@ -17,7 +17,7 @@ Report vulnerabilities through the [private reporting policy](https://github.com
 | Threat | Controls |
 | --- | --- |
 | Untrusted pull request reaches AWS | No AWS access in pull request workflows, read-only workflow tokens, no [privileged trigger](https://docs.github.com/en/actions/reference/security/secure-use) with pull request code |
-| Another repository, branch or workflow assumes a role | Exact OIDC audience and subject, immutable repository IDs, environment tag rules |
+| Another repository, branch or workflow assumes a role | AWS accepts only the exact OIDC audience, repository with its immutable IDs, and environment. GitHub limits which branches and tags can use each environment. The release workflow checks that the tag belongs to `main`. AWS does not check which workflow asks. |
 | Compromised action or dependency | Actions [pinned to full commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use), locked providers, reviewed updates |
 | Pipeline increases its own permissions or hides its actions | Identity managed in the owner-applied bootstrap stack. Auditing and alerts in their own stack, with a separate role and approval. [Permission boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) |
 | Applied change differs from the approved plan | Private saved plan, bound by S3 object version and SHA-256 digest. Single deployment at a time. |
@@ -51,7 +51,7 @@ AWS compares the complete subject, so a wrong value stops the sign-in and gives 
 
 ### Possible later identities
 
-None of these exists. The Owner approved this list as guidance on 2026-12-27. Creating one needs a reviewed change with its own approval, and each uses temporary credentials.
+None of these exists. The list is guidance since 2026-12-27. Creating one needs a reviewed change with its own approval, and each uses temporary credentials.
 
 | Identity | Access | Add it when |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Every person gets their own identity. Identities and credentials are never share
 
 ### Limits of the audit role
 
-The audit role must be able to change audit settings, so it could weaken them: redirect the trail, turn off an alert rule, shorten retention, change the log bucket or topic policy, or add a dead-letter queue, which [`events:TargetArn`](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) does not cover. It could also subscribe another address to the alerts. The pipeline [counts the subscriptions](https://docs.aws.amazon.com/sns/latest/api/API_GetTopicAttributes.html) before it sends a plan, after each `audit` deployment and in the daily drift check, and more than one is a failure. The count can be late, so a second address could still receive a plan or an alert. The Owner [accepted this](decisions/0002-state-and-bootstrap.md#consequences). Read every audit plan in the plan bucket before approving it. After the first deployment, which creates the alerts, an alert reports each use of the role, but a change to alerting could stop later alerts.
+The audit role must be able to change audit settings, so it could weaken them: redirect the trail, turn off an alert rule, shorten retention, change the log bucket or topic policy, or add a dead-letter queue, which [`events:TargetArn`](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-conditions.html) does not cover. It could also subscribe another address to the alerts. Before it sends a plan, the pipeline [counts the subscriptions](https://docs.aws.amazon.com/sns/latest/api/API_GetTopicAttributes.html) and leaves the plan text out if there is more than one. The audit check and the drift check fail in that case. The count can be late, so a second address could still receive a plan or an alert. This is an [accepted risk](decisions/0002-state-and-bootstrap.md#consequences). Read every audit plan in the plan bucket before approving it. After the first deployment, which creates the alerts, an alert reports each use of the role, but a change to alerting could stop later alerts.
 
 ## Secrets
 
@@ -90,21 +90,21 @@ Alerts and pipeline messages go to one private email address, which the Owner co
 
 | Message | Sent by |
 | --- | --- |
-| Any management event of the root user, including read-only ones | [EventBridge rules](../infra/terraform/audit/alerts.tf) |
-| Any attempt to sign in to the audit or deploy role | The same rules |
-| Any change in IAM, CloudTrail, EventBridge or SNS, and to the state, plan and log buckets | The same rules |
+| Management events of the root user, including read-only ones, in the [Regions with rules](#monitoring-limits) | [EventBridge rules](../infra/terraform/audit/alerts.tf) |
+| Attempts to sign in to the audit or deploy role, in the same Regions | The same rules |
+| Changes in IAM, CloudTrail, EventBridge or SNS, and to the settings of the state, plan and log buckets, in the same Regions | The same rules |
 | A plan that waits for approval, with its full text and code, and the result of a release | [Release workflow](../.github/workflows/release.yml) |
 | Drift, a trail without delivery in two days, or a failed check | [Drift workflow](../.github/workflows/drift.yml) |
 
-Limits:
+<a id="monitoring-limits"></a>Limits:
 
 - Messages can be late or fail to arrive, and the pipeline does not wait for them. The page of the run always shows a waiting approval and the result.
 - Whoever can publish to the alert topic could send a false message with a real plan code, because the code is public. The [approval steps](../infra/terraform/bootstrap/README.md#approve-a-plan) say when to read the stored plan instead.
 - The release does not notice a trail that stops while a `platform` plan waits for approval. A change to the trail causes an alert, but a delivery failure does not. The daily drift check finds both, but only after the first `platform` deployment.
 - One action can cause two alerts, for example when the root user changes IAM.
 - The alert topic is created by the first audit deployment. Before that, only GitHub shows that an approval is waiting or that a run failed.
-- Root activity and role sign-ins are reported when they are recorded in the home Region, `us-east-1`, `us-east-2` or `us-west-2`. The trail records every Region.
-- Reading state objects raises no alert, because the trail records management events only.
+- The rules report events that are recorded in the home Region, `us-east-1`, `us-east-2` or `us-west-2`. The trail records every Region.
+- Reading, writing or deleting objects in the buckets raises no alert, because the trail records management events only.
 - An alert can contain text that an attacker chose, such as a user name. It never contains a link.
 
 ### Response
@@ -123,7 +123,7 @@ Limits:
 
 ## Publication gate
 
-The repository has been public since 2026-12-24, by decision of the Owner. The [adoption record](adoption.md#publication-readiness) holds the evidence and status of each item. If the repository is made private again, complete this gate before the next change to public. The full procedure is the [central public-release gate](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/docs/repository-setup-checklist.md#in-place-public-release-readiness).
+The repository has been public since 2026-12-24. The [adoption record](adoption.md#publication-readiness) holds the evidence and status of each item. If the repository is made private again, complete this gate before the next change to public. The full procedure is the [central public-release gate](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/docs/repository-setup-checklist.md#in-place-public-release-readiness).
 
 - [ ] **Scope:** branches, tags, commits, pull requests, issues, releases and workflow records are listed.
 - [ ] **Secrets:** an approved scanner has checked the full Git history and findings are resolved.
