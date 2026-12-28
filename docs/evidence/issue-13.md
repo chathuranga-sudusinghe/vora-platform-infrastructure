@@ -92,9 +92,11 @@ For the release pipeline, Codex also suggested binding approval to the exact pla
 
 ### Limits
 
-- Mock tests do not show how AWS evaluates the policies. The [denied-access checks](../../infra/terraform/bootstrap/README.md#github-access) in the new account are pending.
+These limits applied when the checks ran. On 2026-12-27, the [denied-access checks](#aws-bootstrap-evidence) passed in the IAM policy simulator, and the [`v0.1.0` release](#first-release-evidence) confirmed the OIDC subject with real tokens.
+
+- Mock tests do not show how AWS evaluates the policies. The [denied-access checks](../../infra/terraform/bootstrap/README.md#github-access) in the new account were pending.
 - The deploy role's permissions were written before the `platform` stack existed. The mock tests of the release pipeline cannot show whether AWS needs more.
-- The OIDC subject has not been compared with a real token.
+- The OIDC subject had not been compared with a real token.
 
 ## Release pipeline validation evidence
 

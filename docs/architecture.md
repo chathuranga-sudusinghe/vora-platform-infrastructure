@@ -169,7 +169,7 @@ Versions `v0.y.z` can exercise the pipeline before v1.0.0, as [Semantic Versioni
 
 ## Retired AWS configuration
 
-The previous AWS account is inactive. Its state and resources are not migrated or reused. Git history is preserved, subject to the [publication gate](security.md#publication-gate).
+The previous AWS account is inactive. Its state and resources are not migrated or reused. Git history is preserved, as [accepted before publication](adoption.md#publication-readiness).
 
 | Item | Status |
 | --- | --- |
@@ -178,7 +178,7 @@ The previous AWS account is inactive. Its state and resources are not migrated o
 | `backend.tf` | Issue #4. The active S3 backend was removed to support a fresh bootstrap. `backend.tf.example` holds the block for the isolated checkout. |
 | Ignored local state, plans and provider cache | Deleted, 2026-12-27 |
 
-Phase 1 is complete when a search for the retired account ID finds nothing in the working tree, and formatting, validation and mock tests pass.
+Phase 1 completion requires a search that finds no retired account ID in the working tree and passing formatting, validation and mock tests.
 
 ## Implementation phases
 

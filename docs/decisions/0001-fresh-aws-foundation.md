@@ -17,7 +17,7 @@ The previous AWS account is inactive, but code still contains its identifiers. V
 
 - There is no migration risk, and the platform must be bootstrapped again.
 - One account gives [weaker separation](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html) between environments until a [multi-account architecture](../roadmap.md#future-enhancements) is approved.
-- Published history will contain the retired account ID if the publication review allows it.
+- Published history contains the retired account ID, which was [accepted before publication](../adoption.md#publication-readiness).
 
 ## Alternatives
 
