@@ -5,9 +5,9 @@
   Cloud Engineering · Infrastructure as Code · Secure Delivery · Automation
 </p>
 
-VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It provides secure Terraform state storage, automated quality checks, a release pipeline with human approval, audit logging and alerts. Everything is planned for the `v1.0.0` release.
+VORA Platform Infrastructure is the shared AWS and Terraform foundation for current and future VORA projects. It provides secure Terraform state storage, automated quality checks, a release pipeline with human approval, audit logging and alerts. `v1.0.0` is the first stable version.
 
-> **Partly deployed.** The `bootstrap` stack runs in AWS since 2026-12-27, see the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence). The `audit` and `platform` stacks and the release pipeline are implemented as code and tested offline. No release has run.
+> **Deployed.** The `bootstrap`, `audit` and `platform` stacks run in AWS since 2026-12-27. The [releases](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/releases) show the published versions, and the [evidence](docs/evidence/issue-13.md#first-release-evidence) shows what was tested with the first one, `v0.1.0`.
 >
 > The CI workflow passed on GitHub for [pull request #8](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/pull/8).
 
@@ -30,9 +30,9 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 | --- | --- |
 | Implemented | Terraform code for state and plan storage, account checks, GitHub OIDC, pipeline roles, secrets access, audit logging and alerts. GitHub Actions workflows for continuous integration, releases and drift detection, and required status checks on `dev` and `main` |
 | Validated offline | Formatting, configuration validation, mock-provider tests, pipeline tests, runbook tests and security scans. See [testing](#testing-and-validation). |
-| Deployed | The `bootstrap` stack, 2026-12-27, with the checks in the [evidence](docs/evidence/issue-13.md#aws-bootstrap-evidence) |
-| Next | An [early `v0.y.z` release](docs/architecture.md#early-releases) that deploys `audit` and `platform` and tests the pipeline in AWS |
-| Planned for `v1.0.0` | The stable release, after that verification |
+| Deployed | The `bootstrap` stack, and `audit` and `platform` since the early release [`v0.1.0`](docs/evidence/issue-13.md#first-release-evidence), 2026-12-27 |
+| Tested in AWS | [State recovery](docs/evidence/issue-13.md#aws-bootstrap-evidence), and [approved, rejected, failed and recovered runs, alerts and drift detection](docs/evidence/issue-13.md#first-release-evidence) |
+| Not included | Networks, servers, containers, databases, and shared modules or workflows for other projects. See the [roadmap](docs/roadmap.md#future-enhancements) and [ADR 0005](docs/decisions/0005-reuse-and-versioning.md#implementation-status). |
 
 ## Implemented capabilities
 
@@ -41,23 +41,23 @@ Each VORA project needs somewhere safe to keep Terraform state, a way to reach A
 - **Protected state storage.** One S3 bucket with versioning, encryption, blocked public access and TLS-only access. Its name is reserved to the account. Terraform refuses plans that would destroy it, which does not stop deletion through AWS directly.
 - **Access without stored keys.** GitHub signs in with short-lived tokens. Separate plan, audit and deploy roles each trust one exact repository and environment, and each has its own permission boundary.
 - **Private plans.** Saved plans go to their own private bucket and [expire after a short time](infra/terraform/bootstrap/README.md#inputs), seven days by default.
-- **Release pipeline.** A published release is planned, approved by the Owner, applied from that exact plan and verified. The Owner reads the plan, in a private message or, for `audit`, in the private plan bucket. Then the Owner compares one short code and approves. After a failure, the pipeline stops and never [rolls back](infra/terraform/bootstrap/README.md#return-to-an-earlier-version) by itself.
+- **Release pipeline.** A published release is planned, approved by a person, applied from that exact plan and verified. The approver reads the plan, in a private message or, for `audit`, in the private plan bucket, and compares one short code before approving. After a failure, the pipeline stops and never [rolls back](infra/terraform/bootstrap/README.md#return-to-an-earlier-version) by itself.
 - **Audit and alerts.** A CloudTrail trail for every Region, a protected log bucket, and email alerts for root activity, role use and changes to security controls. A separate role and approval protect them.
-- **Drift detection.** A daily read-only check compares AWS with the deployed release. It never corrects anything.
+- **Drift detection.** A read-only check, scheduled daily, compares AWS with the deployed release. It never corrects anything.
 - **State locking.** Backend settings use S3 native lock files.
-- **Fresh bootstrap.** The stack starts with local state. Moving that state to S3 is a separate, Owner-authorized step.
+- **Fresh bootstrap.** The stack starts with local state. Moving that state to S3 is a separate, authorized step.
 - **Quality gates.** A read-only workflow checks Terraform on two versions, the runbook, workflows, secrets and security settings. One final check fails unless all of them pass.
 
 ## Architecture
 
-The diagram shows the `v1.0.0` target. Solid boxes are implemented as code, and dashed boxes belong to later projects.
+The diagram shows the scope of `v1.0.0`. Solid boxes are implemented, and dashed boxes belong to later projects.
 
 ```mermaid
 flowchart TD
-    Owner["Repository Owner<br/>temporary credentials"] --> Bootstrap["bootstrap stack"]
+    Manual["Manual apply<br/>temporary credentials"] --> Bootstrap["bootstrap stack"]
     Bootstrap --> State["S3 state bucket"]
     Bootstrap --> Identity["GitHub OIDC provider<br/>and pipeline roles"]
-    Identity --> Pipeline["Release pipeline<br/>Owner approves each plan"]
+    Identity --> Pipeline["Release pipeline<br/>manual approval of each plan"]
     Pipeline -->|first| Audit["audit stack<br/>trail and alerts"]
     Pipeline -->|then| Platform["platform stack<br/>release record, then services"]
     Pipeline --> State
@@ -68,7 +68,7 @@ flowchart TD
     class Projects planned
 ```
 
-The Owner applies `bootstrap`, so the pipeline cannot change its own permissions. Audit and platform have separate roles and approvals, so the role that deploys `platform` cannot change what watches it. The [architecture](docs/architecture.md) covers boundaries, delivery and implementation phases.
+`bootstrap` is applied by hand, so the pipeline cannot change its own permissions. Audit and platform have separate roles and approvals, so the role that deploys `platform` cannot change what watches it. The [architecture](docs/architecture.md) covers boundaries, delivery and implementation phases.
 
 ## Infrastructure ownership and reuse
 
@@ -93,7 +93,7 @@ The bootstrap stack uses `platform/shared/bootstrap/terraform.tfstate`. Separate
 
 ```mermaid
 flowchart LR
-    Local["Fresh local state"] --> Create["Owner creates<br/>state bucket"]
+    Local["Fresh local state"] --> Create["Apply bootstrap to<br/>create the state bucket"]
     Create --> Verify["Verify controls"]
     Verify --> Gate{"Migration<br/>authorized?"}
     Gate -->|Yes| Remote["Move new state to S3<br/>with native locking"]
@@ -106,28 +106,28 @@ State from the retired AWS account is never reused or migrated. The [bootstrap g
 
 | Control | Status |
 | --- | --- |
-| State encryption, versioning, public access blocks and TLS-only access | Implemented as code |
-| Protection against destroying the state bucket through Terraform | Implemented as code. AWS permissions are not yet restricted. |
+| State encryption, versioning, public access blocks and TLS-only access | Deployed |
+| Protection against destroying the state bucket through Terraform | Deployed. The [permission boundaries](infra/terraform/bootstrap/README.md#controls) also stop the pipeline roles from changing or deleting the bucket. The administrator access used for the bootstrap can still delete it. |
 | Checks that credentials belong to the approved AWS account | Implemented as code |
 | Read-only CI without AWS credentials, with pinned actions and tools | Implemented. [Passed on GitHub](docs/evidence/issue-7.md#issue-7-integrated-implementation) for the first pull request. |
-| GitHub OIDC, temporary credentials, least-privilege roles and permission boundaries | Implemented as code |
+| GitHub OIDC, temporary credentials, least-privilege roles and permission boundaries | Deployed and used by the first release |
 | Secrets Manager access separated by project and environment | Implemented as code |
-| Human approval of the exact deployment plan, bound by object version and digest | Implemented as code. The GitHub environments are configured. No release has used them. |
-| Audit trail, protected logs and security alerts | Implemented as code |
+| Human approval of the exact deployment plan, bound by object version and digest | Deployed. An approval and a rejection are [tested](docs/evidence/issue-13.md#first-release-evidence). |
+| Audit trail, protected logs and security alerts | Deployed. Log delivery and alerts are [tested](docs/evidence/issue-13.md#first-release-evidence). |
 
-The Owner controls merges, releases, AWS access and deployment. AI tools assist with engineering under [AGENTS.md](AGENTS.md) and receive no AWS credentials. See [security](docs/security.md) for threats, controls and incident handling. Report vulnerabilities through the private [security policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md), and never include credentials, state or plans in an issue.
+Every merge, release and deployment is a human decision. AI tools receive no AWS credentials. See [how this project is built](#how-this-project-is-built) and [security](docs/security.md) for threats, controls and incident handling. Report vulnerabilities through the private [security policy](https://github.com/chathuranga-sudusinghe/.github/blob/main/SECURITY.md), and never include credentials, state or plans in an issue.
 
 ## AWS deployment and CI/CD
 
 The [CI workflow](.github/workflows/ci.yml) runs on feature branch pushes and on pull requests to `dev` and `main`. It has no AWS access. See [continuous integration](docs/architecture.md#continuous-integration) for its checks and limits.
 
-The [release workflow](.github/workflows/release.yml) starts when the Owner publishes a stable release. It creates a plan, waits for the Owner's approval, applies that exact plan and checks the result. It deploys `audit` first and `platform` after log delivery is confirmed. The Owner set up its [GitHub access](infra/terraform/bootstrap/README.md#github-access) on 2026-12-27. See the [delivery design](docs/architecture.md#delivery).
+The [release workflow](.github/workflows/release.yml) starts when a stable release is published. It creates a plan, waits for manual approval, applies that exact plan and checks the result. It deploys `audit` first and `platform` after log delivery is confirmed. Its [GitHub access](infra/terraform/bootstrap/README.md#github-access) was set up on 2026-12-27. See the [delivery design](docs/architecture.md#delivery).
 
 ## Monitoring and operational reliability
 
 Bucket versioning supports state recovery, and native locking prevents concurrent state changes. Both were [verified in AWS](docs/evidence/issue-13.md#aws-bootstrap-evidence), with a restore drill on an isolated state. The [bootstrap guide](infra/terraform/bootstrap/README.md#9-run-an-isolated-restore-drill) describes the drill.
 
-CloudTrail audit logs, [alerts](docs/security.md#monitoring-and-incidents) and a [daily drift check](.github/workflows/drift.yml) are implemented as code and have not run in AWS. The Owner manages the account budget and cost alerts by hand. See [operations](docs/architecture.md#operations).
+CloudTrail audit logs and [alerts](docs/security.md#monitoring-and-incidents) are active in AWS since 2026-12-27. The [drift check](.github/workflows/drift.yml) is scheduled daily. Runs started by hand [detected a test drift](docs/evidence/issue-13.md#first-release-evidence), but a scheduled run had [not been observed](docs/evidence/issue-13.md#limits-of-the-first-release-evidence) when `v1.0.0` was prepared. The account budget and cost alerts are managed by hand. See [operations](docs/architecture.md#operations).
 
 ## Testing and validation
 
@@ -180,14 +180,14 @@ terraform validate
 terraform test
 ```
 
-These commands create no AWS resources. The [Terraform guide](infra/terraform/README.md#checks) lists the other CI checks. Only the Owner runs the [bootstrap procedure](infra/terraform/bootstrap/README.md#bootstrap-procedure).
+These commands create no AWS resources. The [Terraform guide](infra/terraform/README.md#checks) lists the other CI checks. The [bootstrap procedure](infra/terraform/bootstrap/README.md#bootstrap-procedure) does create resources. It is run only by hand, with authorized temporary credentials.
 
 ## Current limitations
 
-- The release pipeline has never run, so audit logging and alerts do not exist in AWS yet.
-- Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the rule is active but not yet tested.
+- The recovery steps for an abandoned lock and for a resource that was created halfway are tested offline only.
+- Blocking a merge when a check fails is [verified on `dev`](docs/adoption.md#enforcement-results). On `main` the same rule is active but not tested. This risk is [accepted](docs/adoption.md#known-gaps).
 - Nine security scan findings on eight resources are [accepted until 2027-06-30](docs/adoption.md#accepted-scan-findings).
-- No GitHub job has used the environments or the pipeline roles yet.
+- No job from another branch has tried to use a pipeline role, so that denial is not tested. It rests on the settings of the GitHub environments and the trust policies, which were read back or reviewed.
 - The audit role could [weaken audit settings](docs/security.md#limits-of-the-audit-role). Its approval and alerts are the protection.
 - State and saved plans use S3-managed encryption keys. Customer-managed keys are not configured.
 - One AWS account will hold every environment at first, which limits isolation between them.
@@ -195,21 +195,28 @@ These commands create no AWS resources. The [Terraform guide](infra/terraform/RE
 
 ## Roadmap
 
-`v1.0.0` is the planned stable release. An early `v0.y.z` release tests the pipeline first. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). The remaining work is the first release and operations. See the [implementation phases](docs/architecture.md#implementation-phases).
+The early release `v0.1.0` tested the pipeline before the first stable version, `v1.0.0`. The repository has been [public since 2026-12-24](docs/adoption.md#publication-readiness). See the [implementation phases](docs/architecture.md#implementation-phases).
 
 Networking, containers, Kubernetes, AI/ML infrastructure and multi-account support are [possible future enhancements](docs/roadmap.md#future-enhancements) with no assigned version.
 
 ## Engineering and governance
 
+### How this project is built
+
+This is a solo project, led and operated by [Chathuranga Sudusinghe](https://github.com/chathuranga-sudusinghe). That covers the scope, the architecture and security decisions, the accepted risks, every merge and release, the AWS bootstrap, and the recovery and failure tests.
+
+Engineering is human-led and AI-assisted. Claude Code assisted with the implementation and wrote much of the code, tests and documentation under that direction. Codex was used for independent review. AI tools receive no AWS credentials and do not accept their own work. The [adoption record](docs/adoption.md#how-ai-tools-were-used) has the details and limits.
+
+### Frameworks
+
 | Framework | Adoption status | Approved version |
 | --- | --- | --- |
 | [Central repository governance](https://github.com/chathuranga-sudusinghe/.github) | In effect since 2026-12-27 | v1.4.0 |
-| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework) | In effect since 2026-12-27. Tool path verification pending. | v3.3.0 |
+| [AI Agent Governance Framework](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework) | In effect since 2026-12-28. Isolation of AI tools from credentials is not yet tested. | v3.4.0 |
 | [AI/ML Engineering Framework](https://github.com/chathuranga-sudusinghe/ai-ml-engineering-framework) | Voluntary, limited scope | v3.0.0 |
 
-- **Review policy:** this is a solo project. A different AI tool reviews every change, checks must pass, and the Owner approves. Human review is optional. See the [review policy](docs/adoption.md#review-policy).
+- **Review policy:** before a merge, an AI tool that took no part in the implementation reviews the final diff, the required checks pass, and Chathuranga Sudusinghe approves the reviewed revision. Human review by a second person is optional for solo changes. See the [review policy](docs/adoption.md#review-policy).
 - **Adoption record:** the [adoption record](docs/adoption.md) holds exact commits, the [activation record](docs/adoption.md#activation-record), remaining checks and [test evidence](docs/adoption.md#test-evidence).
-- **Agent instructions:** AI-assisted work follows [AGENTS.md](AGENTS.md).
 
 The private VORA Company Operating System is the company-level authority. This repository implements platform infrastructure and does not define company policy. The [reference register](docs/references.md) lists the standards used as guidance. No certification is claimed.
 
@@ -220,6 +227,7 @@ The private VORA Company Operating System is the company-level authority. This r
 | [Architecture](docs/architecture.md) | Boundaries, state, delivery, operations and implementation phases |
 | [Security](docs/security.md) | Threats, controls, incident handling and publication gate |
 | [Decisions](docs/decisions/README.md) | Architecture decisions and their status |
+| [Changelog](CHANGELOG.md) | Notable changes in each version |
 | [Roadmap](docs/roadmap.md) | `v1.0.0` and possible future enhancements |
 | [References](docs/references.md) | Standards and technical sources |
 | [Adoption record](docs/adoption.md) | Framework versions, review policy, controls and test evidence |

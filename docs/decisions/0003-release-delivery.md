@@ -23,16 +23,16 @@ Deployment should be automatic but must not change AWS without an informed human
 
 | Part | Status on 2026-12-27 |
 | --- | --- |
-| Workflow, [commands](../../infra/terraform/pipeline.py) and both stacks | Implemented and [tested offline](../evidence/issue-13.md#release-pipeline-validation-evidence) under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
-| GitHub environments with required reviewers | Created and read back, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). No release has used them. |
-| Rejected, failed and successful runs in AWS | Pending |
+| Workflow, [commands](../../infra/terraform/pipeline.py) and both stacks | Deployed with [`v0.1.0`](../evidence/issue-13.md#first-release-evidence), after [offline tests](../evidence/issue-13.md#release-pipeline-validation-evidence), under [Issue #13](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/issues/13) |
+| GitHub environments with required reviewers | Created and read back, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence). Used for approvals and a rejection. |
+| Rejected, failed and successful runs in AWS | Done, see the [evidence](../evidence/issue-13.md#first-release-evidence) |
 
 ## Consequences
 
 - Publishing a release and approving its plans are separate decisions.
 - The version ID and digest pass from the plan job to the apply job as job outputs, so they appear in public logs. They give no access to the plan.
-- A matching code does not prove that a message is genuine, because the code is public. Whoever can publish to the alert topic could send another text. The Owner accepted this for `platform` plans on 2026-12-27.
-- The audit trail is checked before the `platform` plan, not again after the approval. The Owner accepted this on 2026-12-27, while `platform` holds only the release record. Reassess it before the first service is added.
+- A matching code does not prove that a message is genuine, because the code is public. Whoever can publish to the alert topic could send another text. This risk is accepted for `platform` plans since 2026-12-27.
+- The audit trail is checked before the `platform` plan, not again after the approval. This risk is accepted since 2026-12-27, while `platform` holds only the release record. Reassess it before the first service is added.
 - Plans expire in the plan bucket after [seven days](../../infra/terraform/bootstrap/README.md#inputs) by default, but S3 removes them [later](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html). This is cleanup and not a deadline for approval. Terraform refuses a plan when the state has changed since it was made.
 - While one release waits, GitHub keeps only the last run that joined the queue. Each run deploys the commit of its own tag, so the Owner checks that the run that was kept has the wanted changes. A re-run of an older release can replace a newer one that waits. GitHub offers a [longer queue](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), but the current workflow linter rejects that setting.
 - With one maintainer, the same person may make both. The release candidate is reviewed first under the [review policy](../adoption.md#review-policy), and self-review prevention stays off until a second approver exists.

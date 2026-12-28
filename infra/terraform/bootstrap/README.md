@@ -2,7 +2,7 @@
 
 Creates the shared base of the platform: the S3 bucket for Terraform state, a private bucket for saved plans, a policy that separates secrets by project, a role that forwards alerts, and, once the [repository is set](#github-access), the GitHub OIDC provider and pipeline roles. The decisions are in [ADR 0002](../../../docs/decisions/0002-state-and-bootstrap.md) and [ADR 0004](../../../docs/decisions/0004-identity-and-secrets.md).
 
-**Status:** the bootstrap procedure, the environments and the pipeline roles were completed in AWS on 2026-12-27. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists the results. No release has run yet.
+**Status:** the bootstrap procedure, the environments and the pipeline roles were completed in AWS on 2026-12-27. The [evidence](../../../docs/evidence/issue-13.md#aws-bootstrap-evidence) lists the results. The first release, `v0.1.0`, [followed](../../../docs/evidence/issue-13.md#first-release-evidence) on the same day.
 
 > **Use a fresh clone.** Never run this stack in a folder that holds `.terraform/`, state or plan files from another AWS account. Terraform could contact that backend or offer to migrate its state.
 
@@ -55,7 +55,7 @@ The account, Region and prefix cannot be changed after the bucket is created, be
 | Plan bucket | The same protections as the state bucket, except `prevent_destroy` and the caller identity check. A plan expires after `plan_retention_days`. Its data can then be deleted one day after that version is replaced or expires. S3 [rounds these times up to the next midnight UTC](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html), and [removal can take longer](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html). | Mock-tested |
 | OIDC trust | Accepts only the exact repository, its immutable IDs, the environment and the AWS audience | Complete policy mock-tested |
 | Role policies | The plan role reads both pipeline stacks, holds the state lock, stores plans and private logs, and sends messages. The audit role changes only the audit stack, and the deploy role only the release record. Neither can delete a state file, the trail, a bucket, the topic, an alert rule or the release record. The audit role can remove some settings of the log bucket, such as its [lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketLifecycle.html) and its [public access block](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeletePublicAccessBlock.html), because AWS uses the same permission to set and to remove them. All three can list object names in the state bucket, but read only the state of their own stacks. | Complete policies mock-tested |
-| Permission boundaries | One for each role. Each denies every service and all storage that the role does not need. Only the audit role can change the log bucket settings, and no role can read log files. | Complete policies mock-tested |
+| Permission boundaries | One for each role. It explicitly denies services and storage outside the role's scope, and selected actions inside it, such as changes to the state bucket and deletion of object versions. Any other action without an allow is [denied implicitly](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html#access_policies_boundaries-eval-logic). A resource policy in the same account that grants directly to a role session can override an implicit denial. No bucket policy here does that. Only the audit role can change the log bucket settings, and no role can read log files. | Complete policies mock-tested |
 | Alert forwarder role | Trusted only for the forwarding rules of the audit stack, and can only send events to the event bus of the home Region | Complete policies mock-tested |
 | Secrets policy | A role reads only `<project>/<environment>/` secrets that match its own tags | Policy mock-tested |
 | Default tags | Applies the platform tags | Tag values mock-tested, provider setting inspected |
@@ -449,7 +449,7 @@ Each role accepts only this [subject](../../../docs/security.md#identity-and-acc
 repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:<environment>
 ```
 
-A wrong value stops the sign-in and gives no access. The first plan job of the first release confirms the subject.
+A wrong value stops the sign-in and gives no access. The first job that uses a role confirms its subject. In this account, all three roles were [confirmed](../../../docs/evidence/issue-13.md#first-release-evidence) by the first release.
 
 ### Check denied access
 
@@ -579,7 +579,7 @@ Nothing is rolled back, and what was already created stays. Find the cause first
 
 | What the run or its log shows | Action |
 | --- | --- |
-| A job failed, with none of the problems below | Correct the cause. Re-run **all** jobs, so that a new plan covers only what is missing. **Re-run failed jobs** repeats a failed plan or check job correctly. For a failed apply job it uses the old plan, which Terraform refuses after a change of the state. If the code is wrong, publish a patch release. |
+| A job failed, with none of the problems below | Correct the cause. Re-run **all** jobs, so that a new plan covers only what is missing. **Re-run failed jobs** [keeps the results of the jobs that succeeded](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), so a `platform` plan could rely on an old `audit` check. Use it only to repeat the `audit` check right after you confirm the alert address. For a failed apply job it uses the old plan, which Terraform refuses after a change of the state. If the code is wrong, publish a patch release. |
 | `Error acquiring the state lock` | An interrupted job may have left its lock. [Release it](#release-an-abandoned-lock). |
 | A resource `is tainted, so must be replaced` | The resource exists, but a later step of its creation failed. Do not approve a plan that replaces it. The pipeline has no permission to delete most resources, so it could stop halfway again. [Keep it](#keep-a-resource-that-was-created-halfway). |
 | A resource already exists | It was created, but the state was not saved. Stop. Do not delete the resource. Adding it to the state needs its own reviewed procedure. |

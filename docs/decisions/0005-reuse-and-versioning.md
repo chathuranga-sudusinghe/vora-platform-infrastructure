@@ -32,10 +32,10 @@ The earlier design prohibited module references between repositories. That avoid
 | --- | --- |
 | Stack inputs and separate state keys | Used by the deployed bootstrap stack, see the [evidence](../evidence/issue-13.md#aws-bootstrap-evidence) |
 | Compatibility testing of this repository | Implemented in CI. Passed locally and [on GitHub](../evidence/issue-7.md#issue-7-integrated-implementation) with Terraform 1.11.0 and 1.17.3. |
-| Separate project permissions and approvals | Planned with the identity and delivery phases |
+| Separate project permissions and approvals | Not used yet. The role of a project is [created with that project](../security.md#identity-and-access). |
 | Shared modules | Not implemented. None is needed yet. |
 | Reusable workflows with inputs (`workflow_call`) | Future enhancement. Not implemented. |
-| Platform releases | None yet |
+| Platform releases | Started with [`v0.1.0`](../evidence/issue-13.md#first-release-evidence), 2026-12-27. See the [releases](https://github.com/chathuranga-sudusinghe/vora-platform-infrastructure/releases). |
 
 ## Consequences
 
